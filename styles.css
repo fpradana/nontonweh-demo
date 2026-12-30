@@ -1,7 +1,7 @@
 /* ==========================================================================
    nontonweh. — "ANAMORPHIC ARCHIVE"
    Black & Burnished Gold (#050507 × #CFA958 / #EAD190)
-   Fonts: Instrument Serif (roman + italic) × Instrument Sans × IBM Plex Mono
+   Fonts: Archivo (upright & italic, variable wdth) × IBM Plex Mono (Codes)
    ========================================================================== */
 
 :root {
@@ -35,15 +35,15 @@
   --seat-locked: #5A4929;
   --seat-sold: #111216;
 
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --shadow-float: 0 28px 72px rgba(0, 0, 0, 0.78);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg-canvas); }
+html { background: var(--bg-canvas); max-width: 100%; overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
@@ -57,6 +57,7 @@ body {
   line-height: 1.58;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  max-width: 100%;
   overflow-x: clip;
   position: relative;
 }
@@ -121,15 +122,9 @@ h1, h2, h3, h4, p { margin: 0; }
   align-items: center;
   gap: 12px;
 }
-.boot-logo { width: 48px; height: 29px; }
 .boot-wordmark {
-  font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--text-primary);
+  font-size: 28px;
 }
-.boot-wordmark span { color: var(--gold-bright); }
 .boot-timecode {
   font-size: 11.5px;
   letter-spacing: 0.22em;
@@ -150,22 +145,60 @@ h1, h2, h3, h4, p { margin: 0; }
 @media (min-width: 768px) { .section { padding-block: 104px 0; } }
 
 .serif-display {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  line-height: 0.96;
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 106;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: #F3EFE6;
 }
 .serif-display em {
   font-style: italic;
-  color: var(--gold-bright);
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  color: #E8CB80;
+}
+.section-page-title {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 106;
+  font-weight: 700;
+  font-style: normal;
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #F3EFE6;
+}
+.section-page-title em {
+  font-style: italic;
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  color: #E8CB80;
+}
+.journal-serif {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 106;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #F3EFE6;
+}
+.journal-serif em {
+  font-style: italic;
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  color: #E8CB80;
 }
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .nowrap { white-space: nowrap; }
-.tabular { font-variant-numeric: lining-nums tabular-nums; }
+.tabular {
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 
 .text-primary { color: var(--text-primary); }
 .text-secondary { color: var(--text-secondary); }
@@ -194,10 +227,20 @@ h1, h2, h3, h4, p { margin: 0; }
   margin-bottom: 32px;
 }
 .section-head h2 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(32px, 3.6vw, 48px);
-  line-height: 1;
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 104;
+  font-weight: 600;
+  font-style: normal;
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #F3EFE6;
+}
+.section-head h2 em {
+  font-style: italic;
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  color: #E8CB80;
 }
 .section-link {
   display: inline-flex;
@@ -265,24 +308,32 @@ h1, h2, h3, h4, p { margin: 0; }
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  background: rgba(10, 10, 14, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }
 .wordmark {
   font-family: var(--font-sans);
-  font-size: 19px;
-  font-weight: 700;
+  font-variation-settings: "wdth" 112;
+  font-size: 21px;
+  font-weight: 800;
   letter-spacing: -0.04em;
   text-transform: lowercase;
-  color: var(--text-primary);
+  color: #F3EFE6;
   line-height: 1;
+  display: inline-flex;
+  align-items: baseline;
 }
-.wordmark-dot { color: var(--gold-bright); }
+.wordmark-dot {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  background: #D4AF5A;
+  margin-left: 0.05em;
+  border-radius: 0;
+  flex-shrink: 0;
+}
 
 .glass-pill-dock {
   pointer-events: auto;
@@ -511,26 +562,35 @@ h1, h2, h3, h4, p { margin: 0; }
 /* ==========================================================================
    Floating Demo Dock (Desktop Bottom-Left Compact Glass Pill)
    ========================================================================== */
-.demo-dock {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 70;
+.nav-right-cluster {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
-body.has-seat-bar .demo-dock { bottom: 88px; }
+.demo-dock-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 768px) {
+  .demo-dock-inline { display: none !important; }
+}
+.demo-dock { display: none !important; }
 .demo-dock-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: rgba(12, 12, 16, 0.88);
-  backdrop-filter: blur(14px);
+  gap: 7px;
+  background: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(16px);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 7px 14px;
+  padding: 7px 13px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s, color 0.15s;
 }
 .demo-dock-trigger:hover { border-color: var(--line-gold); color: var(--text-primary); }
@@ -539,14 +599,15 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 
 .demo-popover {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 10px);
+  right: 0;
+  top: calc(100% + 10px);
   width: 268px;
   background: rgba(14, 14, 19, 0.96);
   backdrop-filter: blur(16px);
   border: 1px solid var(--line-strong);
   padding: 15px;
   box-shadow: var(--shadow-float);
+  z-index: 80;
 }
 .demo-popover.hidden { display: none; }
 .demo-popover-row { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
@@ -766,11 +827,29 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 }
 .filmstrip-inner {
   display: grid;
-  grid-template-columns: repeat(3, minmax(180px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
   padding-block: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-width: 1420px;
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  .filmstrip-inner {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-inline: 16px;
+    gap: 16px;
+  }
+  .filmstrip-btn {
+    flex: 0 0 216px;
+    scroll-snap-align: start;
+  }
 }
 .filmstrip-inner::-webkit-scrollbar { display: none; }
 .filmstrip-btn {
@@ -925,11 +1004,20 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 }
 .ledger-editorial-row:hover { border-top-color: var(--line-gold); }
 .ledger-editorial-title {
-  font-family: var(--font-serif);
-  font-size: clamp(34px, 4.4vw, 64px);
-  line-height: 0.98;
-  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 105;
+  font-weight: 700;
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #F3EFE6;
   transition: color 0.15s;
+}
+.ledger-editorial-title em {
+  font-style: italic;
+  font-variation-settings: "wdth" 100;
+  font-weight: 600;
+  color: #E8CB80;
 }
 .ledger-editorial-row:hover .ledger-editorial-title { color: var(--gold-bright); }
 
@@ -959,14 +1047,48 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
    ========================================================================== */
 .journal-hero-stage {
   position: relative;
-  padding-top: 96px;
+  padding-top: 108px;
+}
+@media (max-width: 768px) {
+  .journal-hero-stage { padding-top: 72px; }
 }
 .journal-hero-title {
-  font-size: clamp(68px, 11vw, 152px);
-  line-height: 0.84;
+  font-size: clamp(44px, 6.2vw, 84px);
+  line-height: 1.08;
+  margin-bottom: 24px;
   position: relative;
   z-index: 3;
-  margin-bottom: -28px;
+}
+.editorial-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  width: 100%;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.editorial-filter-cats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.editorial-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .editorial-filter-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .editorial-filter-right .field-line { flex: 1; min-width: 0; }
 }
 .journal-hero-still {
   aspect-ratio: 2.2 / 1;
@@ -1010,17 +1132,18 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 }
 .prose-editorial { font-size: 17px; line-height: 1.8; color: var(--text-primary); }
 .prose-editorial > * + * { margin-top: 1.25em; }
-.prose-editorial h2 { font-family: var(--font-serif); font-size: 34px; font-weight: 400; margin-top: 1.8em; line-height: 1.08; }
-.prose-editorial h3 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; margin-top: 1.4em; }
+.prose-editorial h2 { font-family: var(--font-sans); font-variation-settings: "wdth" 105; font-size: 28px; font-weight: 700; margin-top: 1.8em; line-height: 1.15; letter-spacing: -0.02em; }
+.prose-editorial h3 { font-family: var(--font-sans); font-variation-settings: "wdth" 104; font-size: 22px; font-weight: 600; margin-top: 1.4em; }
 .prose-editorial ul, .prose-editorial ol { padding-left: 1.4em; margin-block: 1em; }
 .prose-editorial blockquote {
   margin: 2em 0;
   border-left: 2px solid var(--gold);
   padding: 6px 0 6px 26px;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
   font-style: italic;
-  font-size: clamp(24px, 2.8vw, 32px);
-  line-height: 1.26;
+  font-size: clamp(20px, 2.2vw, 26px);
+  line-height: 1.38;
   color: var(--gold-bright);
 }
 @media (min-width: 960px) {
@@ -1127,21 +1250,49 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
   .filmografi-row { grid-template-columns: 44px minmax(0, 1fr) 68px 190px 96px 56px; }
 }
 
-.genre-strip-wrap { position: relative; border-bottom: 1px solid var(--line); }
+.genre-strip-wrap { position: relative; border-bottom: 1px solid var(--line); min-width: 0; width: 100%; max-width: 100%; }
 .genre-strip-wrap::after {
   content: "";
   position: absolute;
-  top: 0; right: 0; bottom: 0; width: 52px;
+  top: 0; right: 0; bottom: 0; width: 44px;
   background: linear-gradient(90deg, transparent, #050507);
   pointer-events: none;
 }
 .genre-strip {
-  display: flex; align-items: center; gap: 20px;
-  overflow-x: auto; padding-block: 12px; padding-right: 44px; scrollbar-width: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-block: 12px;
+  padding-right: 44px;
+  scrollbar-width: none;
+  min-width: 0;
+  max-width: 100%;
 }
+.genre-strip > * { flex-shrink: 0; scroll-snap-align: start; }
 .genre-strip::-webkit-scrollbar { display: none; }
 
-.tabs-bar { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.tabs-bar > * { flex-shrink: 0; scroll-snap-align: start; }
 .tabs-bar::-webkit-scrollbar { display: none; }
 .tab-btn {
   background: none; border: none; border-bottom: 1.5px solid transparent;
@@ -1154,18 +1305,65 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 /* ==========================================================================
    TIKET (/tickets) — Live Split Master-Detail Desk (36% / 64% + Mobile Accordion)
    ========================================================================== */
+.showtime-matrix-grid {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.container.showtime-matrix-grid { max-width: 1420px; }
+.showtime-matrix-grid > * { min-width: 0; width: 100%; max-width: 100%; }
+.brand-class-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 0;
+}
+@media (max-width: 768px) {
+  .brand-class-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .brand-class-strip > * { flex-shrink: 0; scroll-snap-align: start; }
+  .brand-class-strip::-webkit-scrollbar { display: none; }
+}
+.tickets-all-past-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  margin-top: 16px;
+  background: rgba(207, 169, 88, 0.08);
+  border-left: 2px solid var(--gold);
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
 .tickets-filter-bar {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding-block: 14px;
   background: rgba(5, 5, 7, 0.72);
   backdrop-filter: blur(14px);
+  width: 100%;
   max-width: 100%;
   overflow-x: clip;
 }
 .tickets-filter-bar .container > * { min-width: 0; max-width: 100%; }
 .date-strip-wrap {
   position: relative;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
 }
@@ -1181,15 +1379,24 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 }
 .date-strip {
   display: flex;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 12px;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
+  padding-left: 0;
   padding-right: 36px;
-  scroll-snap-type: x proximity;
   scrollbar-width: none;
   position: relative;
 }
+@media (max-width: 768px) {
+  .date-strip { scroll-snap-type: x proximity; gap: 8px; }
+}
+.date-strip > * { flex-shrink: 0; }
 .date-strip::-webkit-scrollbar { display: none; }
 .date-col-btn {
   position: relative;
@@ -1204,6 +1411,7 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
   white-space: nowrap;
   transition: color 0.15s, background 0.15s;
 }
+.date-col-btn:first-child { padding-left: 0; }
 .date-col-btn:hover { color: var(--text-secondary); }
 .date-col-btn.active { background: rgba(241, 237, 228, 0.04); color: var(--text-primary); }
 .date-flip-line {
@@ -1289,10 +1497,10 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 }
 .stage-studio-row {
   display: grid;
-  gap: 12px 20px;
-  align-items: start;
-  padding-top: 14px;
-  margin-top: 14px;
+  gap: 10px 20px;
+  align-items: center;
+  padding-top: 12px;
+  margin-top: 12px;
   border-top: 1px solid rgba(241, 237, 228, 0.06);
 }
 @media (min-width: 640px) {
@@ -1311,9 +1519,10 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
   gap: 5px;
 }
 .showtime-btn {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   padding: 10px 16px;
   border: 1px solid var(--line-strong);
   background: rgba(18, 18, 24, 0.88);
@@ -1351,15 +1560,16 @@ body.has-seat-bar .demo-dock { bottom: 88px; }
 /* ==========================================================================
    Movie Detail, Seat Map & Obsidian Gold-Foil E-Ticket
    ========================================================================== */
-.theater-hero { position: relative; overflow: hidden; padding-top: 96px; }
+.theater-hero { position: relative; overflow: hidden; padding-top: 96px; width: 100%; max-width: 100%; box-sizing: border-box; }
 .theater-hero-bg { position: absolute; inset: 0; opacity: 0.34; background-size: cover; background-position: center 20%; pointer-events: none; }
 .theater-hero::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: linear-gradient(90deg, rgba(5, 5, 7, 0.92) 0%, rgba(5, 5, 7, 0.65) 55%, rgba(5, 5, 7, 0.38) 100%),
               linear-gradient(0deg, #050507 0%, rgba(5, 5, 7, 0.5) 45%, rgba(5, 5, 7, 0.18) 100%);
 }
-.theater-hero-inner { position: relative; z-index: 2; padding-block: 36px 52px; display: grid; gap: 28px; align-items: end; }
-@media (min-width: 768px) { .theater-hero-inner { grid-template-columns: 220px 1fr; gap: 44px; } }
+.theater-hero-inner { position: relative; z-index: 2; padding-block: 36px 52px; display: grid; gap: 28px; align-items: end; width: 100%; max-width: 100%; }
+.theater-hero-inner > * { min-width: 0; max-width: 100%; }
+@media (min-width: 768px) { .theater-hero-inner { grid-template-columns: 220px minmax(0, 1fr); gap: 44px; } }
 
 .stars-display { display: inline-flex; align-items: center; gap: 2px; color: var(--rating-star); }
 .star-picker { display: inline-flex; align-items: center; gap: 4px; }

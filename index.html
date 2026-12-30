@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62.5..125,400..800;1,62.5..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -20,8 +20,7 @@
   <!-- Opening Projection Boot Sequence (Once per session, ~0.8s) -->
   <div id="boot-curtain" class="boot-curtain hidden no-print" aria-hidden="true">
     <div class="boot-inner">
-      <img src="/assets/logo-mark.svg" alt="" class="boot-logo" />
-      <div class="boot-wordmark">nontonweh<span>.</span></div>
+      <div class="wordmark boot-wordmark">nontonweh<span class="wordmark-dot" aria-hidden="true"></span></div>
       <div class="boot-timecode mono" id="boot-timecode">00:00:00</div>
     </div>
   </div>
@@ -40,12 +39,9 @@
   <!-- Footer -->
   <footer class="site-footer no-print" id="site-footer">
     <div class="container site-footer-inner">
-      <div style="display:flex;align-items:center;gap:14px;">
-        <img src="/assets/logo-mark.svg" alt="" style="width:32px;height:19px;" />
-        <div>
-          <span class="wordmark" style="font-size:19px;">nontonweh<span class="wordmark-dot">.</span></span>
-          <p class="text-secondary" style="margin-top:3px;font-size:13px;">Editorial film, arsip tontonan komunitas, dan tiket lintas jaringan bioskop Indonesia.</p>
-        </div>
+      <div>
+        <span class="wordmark" style="font-size:20px;">nontonweh<span class="wordmark-dot" aria-hidden="true"></span></span>
+        <p class="text-secondary" style="margin-top:6px;font-size:13px;">Editorial film, arsip tontonan komunitas, dan tiket lintas jaringan bioskop Indonesia.</p>
       </div>
       <div class="site-footer-meta">
         <div class="mono" style="font-size:11.5px;">ANAMORPHIC ARCHIVE · LOCALSTORAGE</div>

@@ -119,7 +119,7 @@
     }
   }
 
-  // ---- Instrument Serif Roman + Italic Formatter ----
+  // ---- Selective White + Gold Italic Formatter (Archivo) ----
   function formatDisplayTitle(raw) {
     const str = String(raw || "").trim();
     const colonIdx = str.indexOf(":");
@@ -551,77 +551,42 @@
     const roleShort = !user ? "Guest" : user.role === "ADMIN" ? "Admin" : user.role === "REVIEWER" ? "Reviewer" : "Member";
     const soundOn = GL && GL.foley ? GL.foley.isEnabled() : false;
 
-    const dock = document.getElementById("demo-ribbon");
-    dock.innerHTML = `
-      <div class="demo-popover hidden" id="demo-popover" role="region" aria-label="Pengaturan Demo">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="meta" style="font-size:11px;">Mode Demo · LocalStorage</span>
-          <button type="button" class="btn-ghost" id="demo-popover-close" style="padding:2px;"><i data-lucide="x" class="icon-14"></i></button>
-        </div>
-        <div class="demo-popover-row">
-          <div class="text-muted" style="font-size:11px;">Akun aktif</div>
-          <div class="demo-role-list">
-            <button type="button" class="demo-role-btn ${user?.id === "u-member" ? "active" : ""}" data-switch-user="u-member">Member</button>
-            <button type="button" class="demo-role-btn ${user?.id === "u-reviewer" ? "active" : ""}" data-switch-user="u-reviewer">Reviewer</button>
-            <button type="button" class="demo-role-btn ${user?.id === "u-admin" ? "active" : ""}" data-switch-user="u-admin">Admin</button>
-            <button type="button" class="demo-role-btn ${!user ? "active" : ""}" data-switch-user="">Guest</button>
+    const oldDock = document.getElementById("demo-ribbon");
+    if (oldDock) oldDock.innerHTML = "";
+
+    const demoInlineHtml = `
+      <div class="demo-dock-inline" id="demo-dock-desktop">
+        <button type="button" class="demo-dock-trigger" id="demo-dock-toggle" aria-expanded="false">
+          <span class="demo-dot ${T.isLive() ? "live" : ""}"></span>
+          <span>DEMO · ${esc(roleShort)}</span>
+        </button>
+        <div class="demo-popover hidden" id="demo-popover" role="region" aria-label="Pengaturan Demo">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="meta" style="font-size:11px;">Mode Demo · LocalStorage</span>
+            <button type="button" class="btn-ghost" id="demo-popover-close" style="padding:2px;"><i data-lucide="x" class="icon-14"></i></button>
+          </div>
+          <div class="demo-popover-row">
+            <div class="text-muted" style="font-size:11px;">Akun aktif</div>
+            <div class="demo-role-list">
+              <button type="button" class="demo-role-btn ${user?.id === "u-member" ? "active" : ""}" data-switch-user="u-member">Member</button>
+              <button type="button" class="demo-role-btn ${user?.id === "u-reviewer" ? "active" : ""}" data-switch-user="u-reviewer">Reviewer</button>
+              <button type="button" class="demo-role-btn ${user?.id === "u-admin" ? "active" : ""}" data-switch-user="u-admin">Admin</button>
+              <button type="button" class="demo-role-btn ${!user ? "active" : ""}" data-switch-user="">Guest</button>
+            </div>
+          </div>
+          <div class="demo-popover-row">
+            <button type="button" class="demo-util-btn" id="btn-tmdb-settings">
+              <span style="display:inline-flex;align-items:center;gap:7px;"><span class="demo-dot ${T.isLive() ? "live" : ""}"></span>${tmdbLabel}</span>
+              <i data-lucide="arrow-right" class="icon-14"></i>
+            </button>
+            <button type="button" class="demo-util-btn danger" id="btn-reset-demo">
+              <span>Reset data demo</span>
+              <i data-lucide="rotate-ccw" class="icon-14"></i>
+            </button>
           </div>
         </div>
-        <div class="demo-popover-row">
-          <button type="button" class="demo-util-btn" id="btn-tmdb-settings">
-            <span style="display:inline-flex;align-items:center;gap:7px;"><span class="demo-dot ${T.isLive() ? "live" : ""}"></span>${tmdbLabel}</span>
-            <i data-lucide="arrow-right" class="icon-14"></i>
-          </button>
-          <button type="button" class="demo-util-btn danger" id="btn-reset-demo">
-            <span>Reset data demo</span>
-            <i data-lucide="rotate-ccw" class="icon-14"></i>
-          </button>
-        </div>
       </div>
-      <button type="button" class="demo-dock-trigger" id="demo-dock-toggle" aria-expanded="false">
-        <span class="demo-dot ${T.isLive() ? "live" : ""}"></span>
-        <span>DEMO · ${esc(roleShort)}</span>
-      </button>
     `;
-
-    const dockToggle = document.getElementById("demo-dock-toggle");
-    const dockPopover = document.getElementById("demo-popover");
-    dockToggle.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = dockPopover.classList.contains("hidden");
-      dockPopover.classList.toggle("hidden");
-      dockToggle.setAttribute("aria-expanded", String(willOpen));
-    });
-    document.getElementById("demo-popover-close").addEventListener("click", () => {
-      dockPopover.classList.add("hidden");
-      dockToggle.setAttribute("aria-expanded", "false");
-    });
-    dockPopover.addEventListener("click", (e) => e.stopPropagation());
-    document.addEventListener("click", () => {
-      dockPopover.classList.add("hidden");
-      dockToggle.setAttribute("aria-expanded", "false");
-    });
-
-    document.getElementById("btn-tmdb-settings").addEventListener("click", () => {
-      dockPopover.classList.add("hidden");
-      openTmdbModal();
-    });
-    dock.querySelectorAll("[data-switch-user]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-switch-user");
-        S.switchUser(id || null);
-        const u = S.getCurrentUser();
-        showToast(u ? `Masuk sebagai ${u.name} (${u.role})` : "Beralih ke mode Tamu (Guest)");
-        render();
-      });
-    });
-    document.getElementById("btn-reset-demo").addEventListener("click", () => {
-      if (confirm("Kembalikan semua data (artikel, ulasan, komentar, tiket) ke kondisi awal demo?")) {
-        S.resetDemo();
-        showToast("Data demo berhasil dikembalikan ke awal.");
-        navigate("/");
-      }
-    });
 
     // Floating Glass Pill Navigation (Capture Flip state if dock already exists)
     const prevPillBg = document.querySelector("#nav-pill-dock .nav-pill-active-bg");
@@ -636,8 +601,7 @@
     nav.innerHTML = `
       <div class="floating-nav-inner">
         <a href="/" data-link class="nav-brand-pill" aria-label="Beranda nontonweh">
-          <img src="/assets/logo-mark.svg" alt="" style="width:28px;height:17px;" />
-          <span class="wordmark">nontonweh<span class="wordmark-dot">.</span></span>
+          <span class="wordmark">nontonweh<span class="wordmark-dot" aria-hidden="true"></span></span>
         </a>
 
         <nav class="glass-pill-dock" id="nav-pill-dock" aria-label="Utama">
@@ -660,7 +624,9 @@
           </button>
         </nav>
 
-        <div class="nav-right-pill">
+        <div class="nav-right-cluster">
+          ${demoInlineHtml}
+          <div class="nav-right-pill">
           <label aria-label="Pilih kota">
             <select id="nav-city-select" class="city-select-plain">
               ${cities.map((c) => `<option value="${esc(c)}" ${c === state.selectedCity ? "selected" : ""}>${esc(c)}</option>`).join("")}
@@ -700,9 +666,50 @@
           ` : `
             <a href="/auth/login" data-link class="nav-pill-item" style="padding:5px 12px;color:var(--gold-bright);">Masuk</a>
           `}
+          </div>
         </div>
       </div>
     `;
+
+    const dockToggle = document.getElementById("demo-dock-toggle");
+    const dockPopover = document.getElementById("demo-popover");
+    if (dockToggle && dockPopover) {
+      dockToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = dockPopover.classList.contains("hidden");
+        dockPopover.classList.toggle("hidden");
+        dockToggle.setAttribute("aria-expanded", String(willOpen));
+      });
+      document.getElementById("demo-popover-close")?.addEventListener("click", () => {
+        dockPopover.classList.add("hidden");
+        dockToggle.setAttribute("aria-expanded", "false");
+      });
+      dockPopover.addEventListener("click", (e) => e.stopPropagation());
+      document.addEventListener("click", () => {
+        dockPopover.classList.add("hidden");
+        dockToggle.setAttribute("aria-expanded", "false");
+      });
+      document.getElementById("btn-tmdb-settings")?.addEventListener("click", () => {
+        dockPopover.classList.add("hidden");
+        openTmdbModal();
+      });
+      dockPopover.querySelectorAll("[data-switch-user]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-switch-user");
+          S.switchUser(id || null);
+          const u = S.getCurrentUser();
+          showToast(u ? `Masuk sebagai ${u.name} (${u.role})` : "Beralih ke mode Tamu (Guest)");
+          render();
+        });
+      });
+      document.getElementById("btn-reset-demo")?.addEventListener("click", () => {
+        if (confirm("Kembalikan semua data (artikel, ulasan, komentar, tiket) ke kondisi awal demo?")) {
+          S.resetDemo();
+          showToast("Data demo berhasil dikembalikan ke awal.");
+          navigate("/");
+        }
+      });
+    }
 
     const mobNav = document.getElementById("mobile-bottom-nav");
     if (mobNav) {
@@ -1120,10 +1127,7 @@
         <div class="eticket" id="eticket-capture-node">
           <div class="eticket-top">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
-              <div style="display:inline-flex;align-items:center;gap:8px;">
-                <img src="/assets/logo-mark.svg" alt="" style="width:22px;height:13px;" />
-                <span class="wordmark" style="font-size:17px;">nontonweh<span class="wordmark-dot">.</span></span>
-              </div>
+              <span class="wordmark" style="font-size:18px;">nontonweh<span class="wordmark-dot" aria-hidden="true"></span></span>
               <span class="eticket-status-pill">Screening Pass</span>
             </div>
             <div style="display:flex;gap:14px;align-items:center;">
@@ -1212,15 +1216,49 @@
     const fixedTmdbId = opts.fixedTmdbId || null;
 
     let city = opts.city || S.loadState().selectedCity;
-    let dateKey = opts.dateKey || D.dateKeyOffset(0);
+    const todayKey = D.dateKeyOffset(0);
+    const tomorrowKey = D.dateKeyOffset(1);
+    let dateKey = opts.dateKey || todayKey;
     let brandFilter = opts.brand || "ALL";
     let classFilter = opts.studioClass || "ALL";
     let onlyOpen = false;
     let selectedTmdbId = null;
+    let autoAdvancedNotice = false;
 
     const dates = Array.from({ length: 7 }, (_, i) => D.dateKeyOffset(i));
 
+    // If initial date is Today and 0 showtimes remain open in this city, auto-select Besok without overriding manual clicks later
+    if (!opts.dateKey && dateKey === todayKey) {
+      const initCityIds = new Set(D.CINEMAS.filter((c) => c.city === city).map((c) => c.id));
+      const nowInit = Date.now();
+      const anyOpenToday = allShowtimes.some((sh) =>
+        initCityIds.has(sh.cinemaId) &&
+        sh.dateKey === todayKey &&
+        (!fixedTmdbId || sh.tmdbId === fixedTmdbId) &&
+        new Date(sh.startsAt).getTime() >= nowInit
+      );
+      if (!anyOpenToday) {
+        dateKey = tomorrowKey;
+        autoAdvancedNotice = true;
+      }
+    }
+
     function renderVenuesHtml(byCinema, now) {
+      // Pick only 1 overall nearest upcoming showtime across all venues/studios so rows stay compact
+      let nearestShowId = null;
+      let nearestTs = Infinity;
+      byCinema.forEach((byClass) => {
+        byClass.forEach((shows) => {
+          shows.forEach((sh) => {
+            const ts = new Date(sh.startsAt).getTime();
+            if (ts >= now.getTime() && ts < nearestTs) {
+              nearestTs = ts;
+              nearestShowId = sh.id;
+            }
+          });
+        });
+      });
+
       let cinemasHtml = "";
       byCinema.forEach((byClass, cinemaId) => {
         const cinema = S.getCinema(cinemaId);
@@ -1228,22 +1266,20 @@
         byClass.forEach((shows, studioClass) => {
           shows.sort((a, b) => a.timeStr.localeCompare(b.timeStr));
           const price = shows[0].priceIdr;
-          const nextUpcomingIdx = shows.findIndex((sh) => new Date(sh.startsAt).getTime() >= now.getTime());
           rowsHtml += `
             <div class="stage-studio-row">
               <div>
                 <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);">${esc(CLASS_LABEL[studioClass] || studioClass)}</div>
-                <div class="mono" style="font-size:13px;color:var(--text-price);margin-top:2px;">${formatRupiah(price)}</div>
+                <div class="tabular nowrap" style="font-size:13px;color:var(--text-price);margin-top:2px;">${formatRupiah(price)}</div>
               </div>
               <div class="timetable-times">
-                ${shows.map((sh, idx) => {
+                ${shows.map((sh) => {
                   const isPast = new Date(sh.startsAt).getTime() < now.getTime();
-                  const isNext = idx === nextUpcomingIdx;
+                  const isNearest = sh.id === nearestShowId;
                   return `
-                    <div class="showtime-slot">
-                      <button type="button" class="showtime-btn ${isNext ? "next-up" : ""}" data-showtime="${esc(sh.id)}" ${isPast ? "disabled title='Sudah lewat'" : ""}>${esc(sh.timeStr)}</button>
-                      ${isNext ? `<span class="showtime-nearest-cap"><span class="micro-gold-dot"></span>Terdekat</span>` : ""}
-                    </div>
+                    <button type="button" class="showtime-btn ${isNearest ? "next-up" : ""}" data-showtime="${esc(sh.id)}" ${isPast ? "disabled title='Sudah lewat'" : isNearest ? "title='Jam tayang terdekat'" : ""}>
+                      ${isNearest ? `<span class="micro-gold-dot" style="margin-right:6px;vertical-align:middle;" aria-hidden="true"></span>` : ""}${esc(sh.timeStr)}
+                    </button>
                   `;
                 }).join("")}
               </div>
@@ -1315,6 +1351,19 @@
       const activeMovie = activeEntry ? S.getMovie(activeEntry.tmdbId) : null;
       if (activeMovie && GL && !fixedTmdbId) GL.setThemeFromMovie(activeMovie);
 
+      const allTodayPast = dateKey === todayKey && movieEntries.length > 0 && movieEntries.every((e) => !e.hasUpcoming);
+      const dayNoticeBanner = autoAdvancedNotice && dateKey === tomorrowKey
+        ? `<div class="tickets-all-past-banner">
+             <span>Semua jadwal <strong>Hari ini</strong> sudah selesai — menampilkan jadwal <strong>Besok</strong>.</span>
+             <button type="button" class="text-action" id="btn-switch-today">Lihat Hari ini</button>
+           </div>`
+        : allTodayPast
+        ? `<div class="tickets-all-past-banner">
+             <span>Semua jadwal <strong>Hari ini</strong> sudah selesai.</span>
+             <button type="button" class="text-action text-action-gold" id="btn-switch-tomorrow">Lihat jadwal Besok <i data-lucide="arrow-right" class="icon-14"></i></button>
+           </div>`
+        : "";
+
       let bodyHtml = "";
       if (visibleEntries.length === 0) {
         bodyHtml = `
@@ -1344,7 +1393,7 @@
                         <div class="text-secondary" style="font-size:12.5px;margin-top:4px;">
                           ${esc(m.ageRating || "13+")} · ${(m.genres || []).slice(0, 2).map((g) => esc(g.name)).join(", ") || "Bioskop"}
                         </div>
-                        <div class="mono" style="font-size:11.5px;margin-top:5px;color:${entry.hasUpcoming ? "var(--gold-bright)" : "var(--text-muted)"};">
+                        <div class="tabular" style="font-size:12px;margin-top:5px;color:${entry.hasUpcoming ? "var(--gold-bright)" : "var(--text-muted)"};">
                           ${entry.hasUpcoming ? `${entry.openCount} jam tersisa` : "Selesai hari ini"}
                         </div>
                       </div>
@@ -1386,9 +1435,9 @@
 
       container.innerHTML = `
         <div class="${fixedTmdbId ? "" : "tickets-filter-bar"}">
-          <div class="${fixedTmdbId ? "" : "container"}" style="display:grid;gap:12px;">
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;">
-              <div class="date-strip-wrap" style="flex:1;min-width:0;">
+          <div class="${fixedTmdbId ? "showtime-matrix-grid" : "container showtime-matrix-grid"}">
+            <div style="display:flex;align-items:center;min-width:0;width:100%;max-width:100%;">
+              <div class="date-strip-wrap">
                 <div class="date-strip">
                   ${dates.map((dk) => {
                     const { dayName, dayNumOnly, monthShort } = formatDayChip(dk);
@@ -1401,14 +1450,9 @@
                   }).join("")}
                 </div>
               </div>
-              ${fixedTmdbId ? `
-                <select class="city-select" id="mx-city-select" aria-label="Filter kota">
-                  ${cities.map((c) => `<option value="${esc(c)}" ${c === city ? "selected" : ""}>${esc(c)}</option>`).join("")}
-                </select>
-              ` : ""}
             </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-top:10px;border-top:1px solid var(--line);">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding-top:10px;border-top:1px solid var(--line);min-width:0;width:100%;max-width:100%;">
+              <div class="brand-class-strip">
                 <button type="button" class="filter-link ${brandFilter === "ALL" ? "active" : ""}" data-brand="ALL">Semua brand</button>
                 ${D.BRANDS.map((b) => `
                   <button type="button" class="filter-link ${brandFilter === b.code ? "active" : ""}" data-brand="${b.code}">
@@ -1421,7 +1465,7 @@
                 `).join("")}
               </div>
               ${!fixedTmdbId ? `
-                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-secondary);">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-secondary);margin-left:auto;flex-shrink:0;">
                   <input type="checkbox" id="mx-only-open" ${onlyOpen ? "checked" : ""} style="accent-color:var(--gold);" />
                   <span>Hanya yang masih buka</span>
                 </label>
@@ -1430,6 +1474,7 @@
           </div>
         </div>
         <div class="${fixedTmdbId ? "" : "container"}">
+          ${dayNoticeBanner}
           ${bodyHtml}
         </div>
       `;
@@ -1446,9 +1491,14 @@
       hydrateLivePosters(container);
       container.querySelectorAll("[data-dk]").forEach((b) => b.addEventListener("click", () => {
         if (GL && GL.foley) GL.foley.play("tick");
+        autoAdvancedNotice = false;
         dateKey = b.getAttribute("data-dk");
         paint();
       }));
+      const swTom = container.querySelector("#btn-switch-tomorrow");
+      if (swTom) swTom.addEventListener("click", () => { autoAdvancedNotice = false; dateKey = tomorrowKey; paint(); });
+      const swTod = container.querySelector("#btn-switch-today");
+      if (swTod) swTod.addEventListener("click", () => { autoAdvancedNotice = false; dateKey = todayKey; paint(); });
       container.querySelectorAll("[data-brand]").forEach((b) => b.addEventListener("click", () => { brandFilter = b.getAttribute("data-brand"); paint(); }));
       container.querySelectorAll("[data-class]").forEach((b) => b.addEventListener("click", () => { classFilter = b.getAttribute("data-class"); paint(); }));
       container.querySelectorAll("[data-select-movie]").forEach((b) => b.addEventListener("click", () => {
@@ -1853,15 +1903,15 @@
 
       root.innerHTML = `
         <div class="container journal-hero-stage">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;">
-            <h1 class="serif-display journal-hero-title">Jurnal <em>Redaksi</em></h1>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding-bottom:18px;z-index:4;">
-              <div style="display:flex;gap:18px;flex-wrap:wrap;">
-                ${[["ALL", "Semua"], ["REVIEW", "Ulasan"], ["FEATURE", "Fitur"], ["LISTICLE", "Daftar"]].map(([k, l]) => `
-                  <button type="button" class="filter-link ${cat === k ? "active" : ""}" data-ed-cat="${k}">${l}</button>
-                `).join("")}
-              </div>
-              <input type="search" id="ed-search" class="field-line" placeholder="Cari tulisan..." value="${esc(q)}" style="width:190px;" />
+          <h1 class="journal-serif journal-hero-title">Jurnal <em>Redaksi</em></h1>
+          <div class="editorial-filter-bar">
+            <div class="editorial-filter-cats">
+              ${[["ALL", "Semua"], ["REVIEW", "Ulasan"], ["FEATURE", "Fitur"], ["LISTICLE", "Daftar"]].map(([k, l]) => `
+                <button type="button" class="filter-link ${cat === k ? "active" : ""}" data-ed-cat="${k}">${l}</button>
+              `).join("")}
+            </div>
+            <div class="editorial-filter-right">
+              <input type="search" id="ed-search" class="field-line" placeholder="Cari tulisan..." value="${esc(q)}" style="width:210px;" />
               ${canWrite ? `<a href="/studio/articles/new" data-link class="btn btn-primary btn-sm">Tulis artikel</a>` : ""}
             </div>
           </div>
@@ -1877,7 +1927,7 @@
               <article class="plate-wide" style="padding-bottom:44px;border-bottom:1px solid var(--line);">
                 <div>
                   <div class="meta-gold">${esc(CATEGORY_LABEL[a0.category] || a0.category)} ${a0.editorialScore ? `· ${a0.editorialScore.toFixed(1)} / 10` : ""}</div>
-                  <h2 class="serif-display" style="font-size:clamp(34px,4.2vw,56px);margin-top:10px;">
+                  <h2 class="journal-serif" style="font-size:clamp(30px,3.8vw,48px);margin-top:10px;">
                     <a href="/editorial/${esc(a0.slug)}" data-link>${formatDisplayTitle(a0.title)}</a>
                   </h2>
                 </div>
@@ -1900,7 +1950,7 @@
                         <img src="${m1 ? m1.posterUrl : D.MOVIES[1].posterUrl}" alt="${esc(a1.title)}" loading="lazy" />
                       </a>
                       <div class="meta" style="margin-top:14px;">${esc(CATEGORY_LABEL[a1.category] || a1.category)} ${a1.editorialScore ? `· <span class="text-gold-bright">${a1.editorialScore.toFixed(1)}</span>` : ""}</div>
-                      <h3 class="serif-display" style="font-size:34px;margin-top:6px;"><a href="/editorial/${esc(a1.slug)}" data-link>${formatDisplayTitle(a1.title)}</a></h3>
+                      <h3 class="journal-serif" style="font-size:32px;margin-top:6px;"><a href="/editorial/${esc(a1.slug)}" data-link>${esc(a1.title)}</a></h3>
                       <p class="text-secondary" style="font-size:14.5px;margin-top:10px;">${esc(a1.excerpt)}</p>
                     </article>
                   `;
@@ -1913,7 +1963,7 @@
                         <img src="${m2 ? m2.backdropUrl : D.MOVIES[2].backdropUrl}" alt="${esc(a2.title)}" loading="lazy" />
                       </a>
                       <div class="meta" style="margin-top:14px;">${esc(CATEGORY_LABEL[a2.category] || a2.category)} ${a2.editorialScore ? `· <span class="text-gold-bright">${a2.editorialScore.toFixed(1)}</span>` : ""}</div>
-                      <h3 class="serif-display" style="font-size:34px;margin-top:6px;"><a href="/editorial/${esc(a2.slug)}" data-link>${formatDisplayTitle(a2.title)}</a></h3>
+                      <h3 class="journal-serif" style="font-size:32px;margin-top:6px;"><a href="/editorial/${esc(a2.slug)}" data-link>${esc(a2.title)}</a></h3>
                       <p class="text-secondary" style="font-size:14.5px;margin-top:10px;">${esc(a2.excerpt)}</p>
                     </article>
                   `;
@@ -1929,7 +1979,7 @@
                     <img src="${mr ? mr.backdropUrl : D.MOVIES[3].backdropUrl}" alt="${esc(art.title)}" loading="lazy" />
                   </a>
                   <div class="plate-wide" style="margin-top:20px;">
-                    <h3 class="serif-display" style="font-size:38px;"><a href="/editorial/${esc(art.slug)}" data-link>${formatDisplayTitle(art.title)}</a></h3>
+                    <h3 class="journal-serif" style="font-size:36px;"><a href="/editorial/${esc(art.slug)}" data-link>${esc(art.title)}</a></h3>
                     <div>
                       <p class="text-secondary" style="font-size:14.5px;">${esc(art.excerpt)}</p>
                       <a href="/editorial/${esc(art.slug)}" data-link class="text-action" style="margin-top:14px;">Baca selengkapnya <i data-lucide="arrow-right" class="icon-14"></i></a>
@@ -2035,7 +2085,7 @@
             <span class="meta">· ${esc(CATEGORY_LABEL[article.category] || article.category)}</span>
             ${article.hasSpoilers ? `<span class="verdict-tag" style="color:#E59A94;">Peringatan Spoiler</span>` : ""}
           </div>
-          <h1 class="serif-display" style="font-size:clamp(38px,5vw,60px);line-height:0.98;margin-top:14px;">${formatDisplayTitle(article.title)}</h1>
+          <h1 class="journal-serif" style="font-size:clamp(34px,4.5vw,52px);line-height:1.06;margin-top:14px;">${formatDisplayTitle(article.title)}</h1>
           ${article.subtitle ? `<p class="text-secondary" style="font-size:18px;margin-top:12px;line-height:1.5;">${esc(article.subtitle)}</p>` : ""}
           <div class="text-secondary" style="font-size:13.5px;margin-top:18px;padding-bottom:18px;border-bottom:1px solid var(--border-hairline);">
             Oleh <strong style="color:var(--text-primary);">${esc(author?.name || "Redaksi")}</strong> • ${formatDateID(article.publishedAt)} • ${article.readingTimeMins} menit baca
@@ -2496,7 +2546,7 @@
       <div class="container page-top-pad">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:24px;">
           <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:16px;">
-            <h1 class="serif-display" style="font-size:clamp(46px,5.5vw,68px);">Arsip <em>Film</em></h1>
+            <h1 class="section-page-title">Arsip <em>Film</em></h1>
             <span class="text-muted" id="mov-count-label" style="font-size:14px;">Memuat katalog...</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;">
@@ -2990,7 +3040,7 @@
       <div class="container page-top-pad" style="padding-bottom:18px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:16px;">
           <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;">
-            <h1 class="serif-display" style="font-size:clamp(42px,5vw,60px);">Jadwal &amp; <em>Tiket</em></h1>
+            <h1 class="section-page-title">Jadwal &amp; <em>Tiket</em></h1>
             <span class="mono text-secondary" style="font-size:13px;">${esc(state.selectedCity)}</span>
           </div>
           <a href="/tickets/my-tickets" data-link class="section-link">Tiket saya${myActiveTickets ? ` (${myActiveTickets})` : ""} <i data-lucide="arrow-right" class="icon-14"></i></a>
