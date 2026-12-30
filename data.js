@@ -38,14 +38,14 @@
   ];
 
   const PALETTES = [
-    ["#1f2a33", "#c9b79c", "#C83E2B"],
-    ["#3b2420", "#e6c9a8", "#D49B2A"],
-    ["#22301f", "#cfd6b8", "#C83E2B"],
-    ["#2b2540", "#d8cbe6", "#D49B2A"],
-    ["#402c1c", "#f0d3a0", "#C83E2B"],
-    ["#14343a", "#b9dad6", "#D49B2A"],
-    ["#3a1f2b", "#eac3cc", "#C83E2B"],
-    ["#26262a", "#d9d6cf", "#D49B2A"],
+    ["#14181E", "#D6CBB8", "#C9A44C"],
+    ["#1E1614", "#E2D1B8", "#E5C76B"],
+    ["#151C16", "#CFD6C2", "#C9A44C"],
+    ["#1A1724", "#D8D0E4", "#E5C76B"],
+    ["#211A12", "#E8D4B0", "#C9A44C"],
+    ["#101D20", "#BED6D3", "#E5C76B"],
+    ["#21141B", "#E4C8D0", "#C9A44C"],
+    ["#17171B", "#DCD8CE", "#E5C76B"],
   ];
 
   const artworkCache = new Map();
@@ -89,7 +89,7 @@
       <circle cx="${w * 0.74}" cy="${h * 0.30}" r="${h * 0.02}" fill="${acc}" fill-opacity=".85"/>
       <text x="${x}" y="${isPoster ? 52 : 84}" fill="${ink}" fill-opacity=".65" font-family="monospace" font-size="${isPoster ? 12 : 18}" letter-spacing="2">${escapeXml(year + " • " + genreTag)}</text>
       <line x1="${x}" x2="${w - x}" y1="${top - size - 8}" y2="${top - size - 8}" stroke="${ink}" stroke-opacity=".38"/>
-      <g fill="${ink}" font-family="Newsreader, Georgia, serif" font-size="${size}" font-weight="500">
+      <g fill="${ink}" font-family="'Instrument Serif', Georgia, serif" font-size="${size}" font-weight="400">
         ${lines.map((l, i) => `<text x="${x}" y="${top + i * size * 1.1}">${escapeXml(l)}</text>`).join("")}
       </g>
       <text x="${x}" y="${h - (isPoster ? 38 : 56)}" fill="${ink}" fill-opacity=".72" font-family="monospace" font-size="${isPoster ? 13 : 20}" letter-spacing="1.5">${escapeXml((movie.director || "").toUpperCase())}</text>
@@ -134,7 +134,7 @@
     { id: "b-xxi", code: "XXI", name: "Cinema XXI", accentHex: "#B68D40" },
     { id: "b-cgv", code: "CGV", name: "CGV", accentHex: "#D93829" },
     { id: "b-cinepolis", code: "CINEPOLIS", name: "Cinépolis", accentHex: "#1E4D8C" },
-    { id: "b-flix", code: "FLIX", name: "Flix Cinema", accentHex: "#121212" },
+    { id: "b-flix", code: "FLIX", name: "Flix Cinema", accentHex: "#D8D4CC" },
   ];
 
   const CLASS_CONFIG = {

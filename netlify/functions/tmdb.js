@@ -22,7 +22,7 @@ function json(statusCode, body, cacheSec = 0) {
 async function tmdbFetch(path, params, apiKey) {
   const url = new URL(TMDB_BASE + path);
   const isBearer = apiKey.startsWith("eyJ");
-  const search = new URLSearchParams({ language: "id-ID", ...params });
+  const search = new URLSearchParams({ language: "en-US", ...params });
   if (!isBearer) search.set("api_key", apiKey);
   url.search = search.toString();
 
@@ -113,14 +113,14 @@ exports.handler = async function handler(event) {
       }
       const data = await tmdbFetch(
         `/movie/${id}`,
-        { append_to_response: "credits,videos,release_dates", include_video_language: "id,en,null" },
+        { append_to_response: "credits,videos,release_dates", include_video_language: "en,id,null" },
         apiKey
       );
-      // Jika sinopsis bahasa Indonesia kosong, ambil fallback bahasa Inggris
+      // Jika sinopsis bahasa Inggris kosong, ambil fallback bahasa Indonesia
       if (!data.overview) {
         try {
-          const en = await tmdbFetch(`/movie/${id}`, { language: "en-US" }, apiKey);
-          if (en && en.overview) data.overview = en.overview;
+          const idRes = await tmdbFetch(`/movie/${id}`, { language: "id-ID" }, apiKey);
+          if (idRes && idRes.overview) data.overview = idRes.overview;
         } catch {
           // Abaikan jika fallback gagal
         }

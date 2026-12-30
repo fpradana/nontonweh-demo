@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="leakA" cx="82%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#EAD190" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#C97E3B" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="leakB" cx="18%" cy="84%" r="48%">
+      <stop offset="0%" stop-color="#CFA958" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#7F4F24" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#leakA)"/>
+  <rect width="1200" height="600" fill="url(#leakB)"/>
+</svg>

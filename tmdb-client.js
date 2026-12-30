@@ -3,7 +3,7 @@
 (function (global) {
   const D = global.NontonwehData;
   const BYOK_KEY = "nontonweh_tmdb_byok_v1";
-  const CACHE_KEY = "nontonweh_tmdb_cache_v1";
+  const CACHE_KEY = "nontonweh_tmdb_cache_v2";
   const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
   const IMG_BASE = "https://image.tmdb.org/t/p";
   const TMDB_DIRECT_BASE = "https://api.themoviedb.org/3";
@@ -167,7 +167,7 @@
     const key = getByokKey();
     const url = new URL(TMDB_DIRECT_BASE + path);
     const isBearer = key.startsWith("eyJ");
-    const sp = new URLSearchParams({ language: "id-ID", ...params });
+    const sp = new URLSearchParams({ language: "en-US", ...params });
     if (!isBearer) sp.set("api_key", key);
     url.search = sp.toString();
 
@@ -265,12 +265,12 @@
     if (mode === "byok") {
       raw = await directFetch(`/movie/${tmdbId}`, {
         append_to_response: "credits,videos,release_dates",
-        include_video_language: "id,en,null",
+        include_video_language: "en,id,null",
       });
       if (!raw.overview) {
         try {
-          const en = await directFetch(`/movie/${tmdbId}`, { language: "en-US" });
-          if (en && en.overview) raw.overview = en.overview;
+          const idRes = await directFetch(`/movie/${tmdbId}`, { language: "id-ID" });
+          if (idRes && idRes.overview) raw.overview = idRes.overview;
         } catch {}
       }
     } else {
@@ -356,7 +356,7 @@
     if (!clean) return { ok: false, error: "API Key tidak boleh kosong." };
     const url = new URL(`${TMDB_DIRECT_BASE}/movie/now_playing`);
     const isBearer = clean.startsWith("eyJ");
-    const sp = new URLSearchParams({ region: "ID", language: "id-ID", page: "1" });
+    const sp = new URLSearchParams({ region: "ID", language: "en-US", page: "1" });
     if (!isBearer) sp.set("api_key", clean);
     url.search = sp.toString();
     try {

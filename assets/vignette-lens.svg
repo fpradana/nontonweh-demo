@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" preserveAspectRatio="none" fill="none">
+  <defs>
+    <radialGradient id="anamorphicVignette" cx="50%" cy="48%" r="72%">
+      <stop offset="56%" stop-color="#050507" stop-opacity="0"/>
+      <stop offset="88%" stop-color="#050507" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#050507" stop-opacity="0.68"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="810" fill="url(#anamorphicVignette)"/>
+  <!-- Camera Gate Corner Marks -->
+  <path d="M36 68V36H68" stroke="#EAD190" stroke-opacity="0.45" stroke-width="1.2"/>
+  <path d="M1372 36H1404V68" stroke="#EAD190" stroke-opacity="0.45" stroke-width="1.2"/>
+  <path d="M36 742V774H68" stroke="#EAD190" stroke-opacity="0.45" stroke-width="1.2"/>
+  <path d="M1372 774H1404V742" stroke="#EAD190" stroke-opacity="0.45" stroke-width="1.2"/>
+  <!-- Subtle Center Framing Crosshair Ticks -->
+  <line x1="720" y1="24" x2="720" y2="34" stroke="#F1EDE4" stroke-opacity="0.22" stroke-width="1"/>
+  <line x1="720" y1="776" x2="720" y2="786" stroke="#F1EDE4" stroke-opacity="0.22" stroke-width="1"/>
+</svg>
