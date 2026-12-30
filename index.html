@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nontonweh. — Editorial Film, Katalog Komunitas & Tiket Bioskop</title>
+  <meta name="description" content="Platform web terintegrasi untuk pecinta film di Indonesia: ulasan editorial, katalog komunitas ala Letterboxd, dan agregator tiket bioskop lintas jaringan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Demo Ribbon (LocalStorage Switcher) -->
+  <div class="demo-ribbon no-print" id="demo-ribbon"></div>
+
+  <!-- Global Sticky Navbar -->
+  <header class="navbar no-print" id="navbar"></header>
+
+  <!-- SPA Root -->
+  <main id="app" aria-live="polite"></main>
+
+  <!-- Footer -->
+  <footer class="site-footer no-print" id="site-footer">
+    <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center;">
+      <div>
+        <span class="wordmark" style="font-size:20px;">nontonweh<span class="wordmark-dot">.</span></span>
+        <p style="margin-top:4px;font-size:13px;">Editorial film, catatan tontonan komunitas, dan tiket lintas jaringan bioskop.</p>
+      </div>
+      <div class="mono" style="font-size:12px;text-align:right;">Versi Demo • LocalStorage (Tanpa DB)<br/><span style="font-family:var(--font-sans);opacity:.8;">Data &amp; gambar film didukung oleh <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="text-decoration:underline;">TMDB</a>.</span></div>
+    </div>
+  </footer>
+
+  <!-- Command Search Modal (Cmd+K) -->
+  <div class="modal-backdrop hidden no-print" id="search-modal" role="dialog" aria-modal="true" aria-label="Pencarian cepat">
+    <div class="modal-box" style="max-width:600px;padding:0;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border-hairline);">
+        <span style="color:var(--text-secondary);">⌕</span>
+        <input id="global-search-input" type="search" placeholder="Cari judul film, sutradara, atau artikel editorial..." style="border:none;outline:none;width:100%;font-size:15px;background:transparent;" />
+        <button type="button" class="btn btn-ghost btn-sm" id="close-search-modal">ESC</button>
+      </div>
+      <div id="global-search-results" style="padding:14px 18px;max-height:60vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal (Review Composer / E-Ticket) -->
+  <div class="modal-backdrop hidden" id="generic-modal" role="dialog" aria-modal="true">
+    <div class="modal-box" id="generic-modal-box"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden no-print" id="toast" role="status"></div>
+
+  <script src="/qr.js"></script>
+  <script src="/data.js"></script>
+  <script src="/tmdb-client.js"></script>
+  <script src="/store.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
