@@ -54,6 +54,9 @@
     </div>
   </footer>
 
+  <!-- Mobile Bottom Tab Bar (Direct child of body so fixed bottom is never trapped by header backdrop-filter) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="Navigasi mobile"></nav>
+
   <!-- Floating Demo Control (Bottom-Left Glass Pill) -->
   <div class="demo-dock no-print" id="demo-ribbon"></div>
 
@@ -61,11 +64,12 @@
   <div class="modal-backdrop hidden no-print" id="search-modal" role="dialog" aria-modal="true" aria-label="Pencarian cepat">
     <div class="modal-box search-modal-box" data-lenis-prevent>
       <div class="search-modal-head">
-        <i data-lucide="search" class="icon-16 text-gold"></i>
-        <input id="global-search-input" type="search" placeholder="Cari judul film, sutradara, atau tulisan editorial..." class="search-modal-input" />
+        <i data-lucide="search" class="icon-16 text-secondary"></i>
+        <input id="global-search-input" type="search" placeholder="Cari film, jurnal, bioskop, atau perintah..." class="search-modal-input" autocomplete="off" />
         <button type="button" class="btn btn-ghost btn-sm mono" id="close-search-modal">ESC</button>
       </div>
       <div id="global-search-results" class="search-modal-results" data-lenis-prevent></div>
+      <div class="search-modal-foot mono">↑↓ pilih · ↵ buka · esc tutup</div>
     </div>
   </div>
 

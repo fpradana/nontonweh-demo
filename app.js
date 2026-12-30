@@ -187,7 +187,62 @@
   }
 
   function formatRupiah(num) {
-    return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    return "Rp\u00A0" + Number(num || 0).toLocaleString("id-ID");
+  }
+
+  function formatStudioLabel(studio) {
+    if (!studio) return "";
+    const cls = CLASS_LABEL[studio.studioClass] || studio.studioClass || "";
+    if (!studio.name) return cls;
+    if (studio.name.trim().toLowerCase() === cls.trim().toLowerCase()) return studio.name;
+    return `${studio.name} · ${cls}`;
+  }
+
+  function ratingMoodLabel(val) {
+    const r = Number(val || 0);
+    if (r >= 5.0) return "Mahakarya";
+    if (r >= 4.5) return "Mengesankan";
+    if (r >= 4.0) return "Istimewa";
+    if (r >= 3.5) return "Solid";
+    if (r >= 3.0) return "Cukup baik";
+    if (r >= 2.5) return "Biasa saja";
+    if (r >= 2.0) return "Kurang";
+    return "Lemah";
+  }
+
+  function isFallbackArtwork(url) {
+    return !url || url.startsWith("data:image/svg") || url.includes("poster-fallback.svg");
+  }
+
+  function hydrateLivePosters(scopeEl) {
+    if (!scopeEl || !T.isLive()) return;
+    const posterImgs = Array.from(scopeEl.querySelectorAll("img[data-hydrate-poster]"));
+    const backdropEls = Array.from(scopeEl.querySelectorAll("[data-hydrate-backdrop]"));
+    const ids = new Set();
+    posterImgs.forEach((img) => {
+      if (isFallbackArtwork(img.getAttribute("src"))) ids.add(Number(img.getAttribute("data-hydrate-poster")));
+    });
+    backdropEls.forEach((el) => {
+      const cur = el.tagName === "IMG" ? el.getAttribute("src") : (el.style.backgroundImage || "");
+      if (isFallbackArtwork(cur) || cur.includes("data:image/svg")) ids.add(Number(el.getAttribute("data-hydrate-backdrop")));
+    });
+    ids.forEach((id) => {
+      if (!id) return;
+      T.getMovieDetail(id).then((m) => {
+        if (!m) return;
+        if (!isFallbackArtwork(m.posterUrl)) {
+          scopeEl.querySelectorAll(`img[data-hydrate-poster="${id}"]`).forEach((img) => {
+            img.src = m.posterUrl;
+          });
+        }
+        if (!isFallbackArtwork(m.backdropUrl)) {
+          scopeEl.querySelectorAll(`[data-hydrate-backdrop="${id}"]`).forEach((el) => {
+            if (el.tagName === "IMG") el.src = m.backdropUrl;
+            else el.style.backgroundImage = `url('${m.backdropUrl}')`;
+          });
+        }
+      }).catch(() => {});
+    });
   }
 
   const CATEGORY_LABEL = { REVIEW: "Ulasan", FEATURE: "Fitur", LISTICLE: "Daftar" };
@@ -303,14 +358,19 @@
     return `<span class="brand-inline"><span class="brand-dot" style="background:${b.accentHex}"></span>${esc(b.name)}</span>`;
   }
 
-  // ---- Toast ----
+  // ---- Toast (3s duration, auto-clear when modal opens) ----
   let toastTimer = null;
+  function clearToast() {
+    clearTimeout(toastTimer);
+    const el = document.getElementById("toast");
+    if (el) el.classList.add("hidden");
+  }
   function showToast(msg) {
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
   }
 
   // ---- Router ----
@@ -350,11 +410,13 @@
 
   // ---- Generic Modal Helpers ----
   function openGenericModal(html, maxWidth = 540) {
+    clearToast();
     const backdrop = document.getElementById("generic-modal");
     const box = document.getElementById("generic-modal-box");
     box.style.maxWidth = `${maxWidth}px`;
     box.innerHTML = html;
     backdrop.classList.remove("hidden");
+    hydrateLivePosters(box);
   }
 
   function closeGenericModal() {
@@ -618,9 +680,20 @@
                   <div class="text-secondary" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;">${esc(user.email)}</div>
                   <div class="meta-gold" style="margin-top:4px;font-size:11.5px;">${esc(user.role)}</div>
                 </div>
-                <a href="/u/${esc(user.username)}" data-link class="user-dropdown-item">Profil & Diary</a>
+                <a href="/u/${esc(user.username)}" data-link class="user-dropdown-item">Profil &amp; Diary</a>
                 <a href="/tickets/my-tickets" data-link class="user-dropdown-item">Tiket saya</a>
                 ${canStudio ? `<a href="/studio/articles" data-link class="user-dropdown-item" style="color:var(--gold-bright);font-weight:600;">Studio Reviewer</a>` : ""}
+                <div class="dropdown-mobile-demo">
+                  <div class="text-muted" style="font-size:11px;padding:0 8px 6px;">Mode Demo · Ganti Akun</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px;padding:0 8px 8px;">
+                    <button type="button" class="demo-role-btn ${user?.id === "u-member" ? "active" : ""}" data-mob-switch="u-member">Member</button>
+                    <button type="button" class="demo-role-btn ${user?.id === "u-reviewer" ? "active" : ""}" data-mob-switch="u-reviewer">Reviewer</button>
+                    <button type="button" class="demo-role-btn ${user?.id === "u-admin" ? "active" : ""}" data-mob-switch="u-admin">Admin</button>
+                    <button type="button" class="demo-role-btn" data-mob-switch="">Guest</button>
+                  </div>
+                  <button type="button" class="user-dropdown-item" id="mob-tmdb-btn" style="font-size:12.5px;"><span>TMDB Settings</span><span class="demo-dot ${T.isLive() ? "live" : ""}"></span></button>
+                  <button type="button" class="user-dropdown-item" id="mob-reset-btn" style="font-size:12.5px;color:var(--danger);"><span>Reset Data Demo</span><i data-lucide="rotate-ccw" class="icon-14"></i></button>
+                </div>
                 <button type="button" class="user-dropdown-item" id="nav-logout-btn" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px;color:var(--text-secondary);">Keluar</button>
               </div>
             </div>
@@ -629,14 +702,25 @@
           `}
         </div>
       </div>
-
-      <div class="nav-mobile-pill">
-        <a href="/editorial" data-link class="nav-pill-item ${isEd ? "active" : ""}">Editorial</a>
-        <a href="/movies" data-link class="nav-pill-item ${isMov ? "active" : ""}">Film</a>
-        <a href="/tickets" data-link class="nav-pill-item ${isTix ? "active" : ""}">Tiket</a>
-        <button type="button" class="nav-pill-item" id="open-search-mobile" aria-label="Cari"><i data-lucide="search" class="icon-14"></i></button>
-      </div>
     `;
+
+    const mobNav = document.getElementById("mobile-bottom-nav");
+    if (mobNav) {
+      mobNav.innerHTML = `
+        <a href="/editorial" data-link class="mobile-tab-btn ${isEd ? "active" : ""}">
+          <i data-lucide="book-open" class="icon-18"></i><span>Editorial</span>
+        </a>
+        <a href="/movies" data-link class="mobile-tab-btn ${isMov ? "active" : ""}">
+          <i data-lucide="film" class="icon-18"></i><span>Film</span>
+        </a>
+        <a href="/tickets" data-link class="mobile-tab-btn ${isTix ? "active" : ""}">
+          <i data-lucide="ticket" class="icon-18"></i><span>Tiket</span>
+        </a>
+        <button type="button" class="mobile-tab-btn" id="open-search-mobile">
+          <i data-lucide="search" class="icon-18"></i><span>Cari</span>
+        </button>
+      `;
+    }
 
     if (flipState && window.Flip) {
       const nextPillBg = document.querySelector("#nav-pill-dock .nav-pill-active-bg");
@@ -647,6 +731,25 @@
 
     const mobSearch = document.getElementById("open-search-mobile");
     if (mobSearch) mobSearch.addEventListener("click", openSearchModal);
+    nav.querySelectorAll("[data-mob-switch]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.getAttribute("data-mob-switch");
+        S.switchUser(id || null);
+        const u = S.getCurrentUser();
+        showToast(u ? `Masuk sebagai ${u.name}` : "Beralih ke mode Tamu");
+        render();
+      });
+    });
+    const mobTmdb = document.getElementById("mob-tmdb-btn");
+    if (mobTmdb) mobTmdb.addEventListener("click", () => { document.getElementById("user-dropdown")?.classList.add("hidden"); openTmdbModal(); });
+    const mobReset = document.getElementById("mob-reset-btn");
+    if (mobReset) mobReset.addEventListener("click", () => {
+      if (confirm("Kembalikan semua data demo ke kondisi awal?")) {
+        S.resetDemo();
+        showToast("Data demo dikembalikan ke awal.");
+        navigate("/");
+      }
+    });
     const foleyBtn = document.getElementById("btn-foley-toggle");
     if (foleyBtn && GL && GL.foley) {
       foleyBtn.addEventListener("click", () => {
@@ -684,15 +787,18 @@
     }
   }
 
-  // ---- Search Modal (Cmd+K — Live TMDB + Local Editorial) ----
+  // ---- Command Palette (Cmd+K — Structured 1-Column Groups + Keyboard Nav) ----
   let searchDebounce = null;
   let searchToken = 0;
+  let cmdActiveIdx = 0;
 
   function openSearchModal() {
+    clearToast();
     const modal = document.getElementById("search-modal");
     const input = document.getElementById("global-search-input");
     modal.classList.remove("hidden");
     input.value = "";
+    cmdActiveIdx = 0;
     renderSearchResults("");
     setTimeout(() => input.focus(), 30);
   }
@@ -701,83 +807,164 @@
     document.getElementById("search-modal").classList.add("hidden");
   }
 
+  function updateCmdHighlight() {
+    const rows = Array.from(document.querySelectorAll("#global-search-results .cmd-row"));
+    if (!rows.length) return;
+    cmdActiveIdx = Math.max(0, Math.min(cmdActiveIdx, rows.length - 1));
+    rows.forEach((r, i) => r.classList.toggle("kb-active", i === cmdActiveIdx));
+    rows[cmdActiveIdx]?.scrollIntoView({ block: "nearest" });
+  }
+
   function renderSearchResults(q) {
     const box = document.getElementById("global-search-results");
     const query = q.trim();
+    const ql = query.toLowerCase();
     const state = S.loadState();
+    const user = S.getCurrentUser(state);
     const myTok = ++searchToken;
 
+    const navItems = [
+      { label: "Beranda", href: "/", icon: "home" },
+      { label: "Jurnal & Editorial", href: "/editorial", icon: "book-open" },
+      { label: "Arsip Film", href: "/movies", icon: "film" },
+      { label: "Jadwal & Tiket", href: "/tickets", icon: "ticket" },
+      { label: "Tiket Saya", href: "/tickets/my-tickets", icon: "qr-code" },
+    ].filter((x) => !ql || x.label.toLowerCase().includes(ql));
+
     const matchedArticles = state.articles.filter((a) =>
-      a.status === "PUBLISHED" && (
-        !query ||
-        a.title.toLowerCase().includes(query.toLowerCase()) ||
-        a.excerpt.toLowerCase().includes(query.toLowerCase())
-      )
-    ).slice(0, 4);
+      a.status === "PUBLISHED" && (!ql || a.title.toLowerCase().includes(ql) || a.excerpt.toLowerCase().includes(ql))
+    ).slice(0, 3);
+
+    const matchedCinemas = D.CINEMAS.filter((c) =>
+      !ql ? c.city === state.selectedCity : (c.name.toLowerCase().includes(ql) || c.city.toLowerCase().includes(ql))
+    ).slice(0, 3);
+
+    const cmdItems = [
+      { label: "Pengaturan TMDB API", action: "tmdb", icon: "sliders-horizontal" },
+      ...(user ? [{ label: `Profil ${user.name}`, href: `/u/${user.username}`, icon: "user" }] : [{ label: "Masuk Akun", href: "/auth/login", icon: "log-in" }]),
+    ].filter((x) => !ql || x.label.toLowerCase().includes(ql));
 
     function draw(movies, isSearchingLive = false) {
       if (myTok !== searchToken) return;
-      if (!movies.length && !matchedArticles.length && !isSearchingLive) {
-        box.innerHTML = `<p class="text-secondary" style="padding:20px 0;text-align:center;">Tidak ditemukan hasil untuk "<strong>${esc(query)}</strong>".</p>`;
+      const groups = [];
+
+      if (navItems.length && !ql) {
+        groups.push(`
+          <div class="cmd-group-label">Navigasi</div>
+          ${navItems.map((n) => `
+            <a href="${n.href}" data-link class="cmd-row">
+              <span style="display:inline-flex;align-items:center;gap:10px;"><i data-lucide="${n.icon}" class="icon-14 text-secondary"></i><span>${esc(n.label)}</span></span>
+              <i data-lucide="arrow-right" class="icon-14 text-muted"></i>
+            </a>
+          `).join("")}
+        `);
+      }
+
+      if (movies.length || isSearchingLive) {
+        groups.push(`
+          <div class="cmd-group-label" style="display:flex;justify-content:space-between;">
+            <span>Film</span>
+            ${isSearchingLive ? `<span class="mono" style="text-transform:none;">Mencari...</span>` : ""}
+          </div>
+          ${movies.slice(0, 5).map((m) => `
+            <a href="/movies/${m.tmdbId}" data-link class="cmd-row">
+              <span style="display:inline-flex;align-items:center;gap:10px;min-width:0;">
+                <img src="${m.posterUrl}" data-hydrate-poster="${m.tmdbId}" alt="" style="width:26px;height:38px;object-fit:cover;flex-shrink:0;" />
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${esc(m.title)}</span>
+              </span>
+              <span class="mono text-secondary" style="font-size:12px;flex-shrink:0;">${esc((m.releaseDate || "").slice(0, 4) || "—")} · ${Number(m.tmdbRating || 0).toFixed(1)}</span>
+            </a>
+          `).join("")}
+        `);
+      }
+
+      if (matchedArticles.length) {
+        groups.push(`
+          <div class="cmd-group-label">Jurnal</div>
+          ${matchedArticles.map((a) => `
+            <a href="/editorial/${esc(a.slug)}" data-link class="cmd-row">
+              <span style="display:inline-flex;align-items:center;gap:10px;min-width:0;">
+                <i data-lucide="book-open" class="icon-14 text-secondary"></i>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.title)}</span>
+              </span>
+              ${a.editorialScore ? `<span class="mono text-gold-bright" style="font-size:12px;flex-shrink:0;">${a.editorialScore.toFixed(1)}</span>` : ""}
+            </a>
+          `).join("")}
+        `);
+      }
+
+      if (matchedCinemas.length) {
+        groups.push(`
+          <div class="cmd-group-label">Bioskop</div>
+          ${matchedCinemas.map((c) => `
+            <a href="/tickets" data-link class="cmd-row" data-cmd-city="${esc(c.city)}">
+              <span style="display:inline-flex;align-items:center;gap:10px;min-width:0;">
+                <i data-lucide="map-pin" class="icon-14 text-secondary"></i>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</span>
+              </span>
+              <span class="text-muted" style="font-size:12px;flex-shrink:0;">${esc(c.city)}</span>
+            </a>
+          `).join("")}
+        `);
+      }
+
+      if (cmdItems.length) {
+        groups.push(`
+          <div class="cmd-group-label">Perintah</div>
+          ${cmdItems.map((c) => c.href ? `
+            <a href="${c.href}" data-link class="cmd-row">
+              <span style="display:inline-flex;align-items:center;gap:10px;"><i data-lucide="${c.icon}" class="icon-14 text-secondary"></i><span>${esc(c.label)}</span></span>
+              <i data-lucide="arrow-right" class="icon-14 text-muted"></i>
+            </a>
+          ` : `
+            <button type="button" class="cmd-row" data-cmd-action="${c.action}">
+              <span style="display:inline-flex;align-items:center;gap:10px;"><i data-lucide="${c.icon}" class="icon-14 text-secondary"></i><span>${esc(c.label)}</span></span>
+              <i data-lucide="terminal" class="icon-14 text-muted"></i>
+            </button>
+          `).join("")}
+        `);
+      }
+
+      if (!groups.length) {
+        box.innerHTML = `<p class="text-secondary" style="padding:24px 12px;text-align:center;">Tidak ditemukan hasil untuk "<strong>${esc(query)}</strong>".</p>`;
         return;
       }
 
-      box.innerHTML = `
-        <div class="meta" style="margin-bottom:8px;display:flex;justify-content:space-between;">
-          <span>Film ${T.isLive() && query ? "(TMDB Live)" : ""}</span>
-          ${isSearchingLive ? `<span class="mono">Mencari di TMDB...</span>` : ""}
-        </div>
-        ${movies.length ? `
-          <div style="display:grid;gap:6px;margin-bottom:18px;">
-            ${movies.slice(0, 6).map((m) => `
-              <a href="/movies/${m.tmdbId}" data-link class="search-item" style="display:flex;align-items:center;gap:12px;padding:8px;">
-                <img src="${m.posterUrl}" alt="" style="width:36px;height:54px;object-fit:cover;flex-shrink:0;" />
-                <div style="min-width:0;">
-                  <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.title)}</div>
-                  <div class="text-secondary" style="font-size:12.5px;">${esc((m.releaseDate || "").slice(0, 4) || "—")} • ★ ${Number(m.tmdbRating || 0).toFixed(1)}</div>
-                </div>
-              </a>
-            `).join("")}
-          </div>
-        ` : (!isSearchingLive ? `<p class="text-secondary" style="font-size:13px;margin-bottom:16px;">Tidak ada film ditemukan.</p>` : "")}
-        ${matchedArticles.length ? `
-          <div class="meta" style="margin-bottom:8px;">Editorial (${matchedArticles.length})</div>
-          <div style="display:grid;gap:6px;">
-            ${matchedArticles.map((a) => `
-              <a href="/editorial/${esc(a.slug)}" data-link class="search-item" style="display:block;padding:8px 10px;">
-                <div class="meta" style="font-size:10.5px;">${esc(CATEGORY_LABEL[a.category] || a.category)} ${a.editorialScore ? `• <span class="text-accent">${a.editorialScore.toFixed(1)}/10</span>` : ""}</div>
-                <div class="display" style="font-size:22px;font-weight:800;text-transform:uppercase;line-height:1;">${esc(a.title)}</div>
-              </a>
-            `).join("")}
-          </div>
-        ` : ""}
-      `;
-      box.querySelectorAll(".search-item").forEach((el) => {
-        el.addEventListener("mouseenter", () => (el.style.background = "var(--bg-subtle)"));
-        el.addEventListener("mouseleave", () => (el.style.background = "transparent"));
-        el.addEventListener("click", () => closeSearchModal());
+      box.innerHTML = groups.join("");
+      refreshIcons();
+      hydrateLivePosters(box);
+      cmdActiveIdx = 0;
+      updateCmdHighlight();
+
+      box.querySelectorAll(".cmd-row").forEach((el) => {
+        el.addEventListener("click", () => {
+          const cCity = el.getAttribute("data-cmd-city");
+          if (cCity) S.setSelectedCity(cCity);
+          const act = el.getAttribute("data-cmd-action");
+          closeSearchModal();
+          if (act === "tmdb") openTmdbModal();
+        });
       });
     }
 
     if (!query) {
       const liveIds = T.getLiveNowPlayingIds();
       const quickMovies = liveIds
-        ? liveIds.slice(0, 6).map((id) => S.getMovie(id)).filter(Boolean)
-        : D.MOVIES.slice(0, 6);
+        ? liveIds.slice(0, 4).map((id) => S.getMovie(id)).filter(Boolean)
+        : D.MOVIES.slice(0, 4);
       draw(quickMovies, false);
       return;
     }
 
     if (T.isLive()) {
-      const cachedMatches = T.getAllCachedMovies().filter((m) => m.title.toLowerCase().includes(query.toLowerCase())).slice(0, 4);
+      const cachedMatches = T.getAllCachedMovies().filter((m) => m.title.toLowerCase().includes(ql)).slice(0, 4);
       draw(cachedMatches, true);
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(async () => {
         const res = await T.searchMovies(query, 1, 0);
         draw(res.results, false);
-      }, 300);
+      }, 280);
     } else {
-      const ql = query.toLowerCase();
       const localMatches = D.MOVIES.filter((m) =>
         m.title.toLowerCase().includes(ql) ||
         (m.director || "").toLowerCase().includes(ql) ||
@@ -788,6 +975,13 @@
   }
 
   document.getElementById("global-search-input").addEventListener("input", (e) => renderSearchResults(e.target.value));
+  document.getElementById("global-search-input").addEventListener("keydown", (e) => {
+    const rows = Array.from(document.querySelectorAll("#global-search-results .cmd-row"));
+    if (!rows.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx + 1) % rows.length; updateCmdHighlight(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx - 1 + rows.length) % rows.length; updateCmdHighlight(); }
+    else if (e.key === "Enter") { e.preventDefault(); rows[cmdActiveIdx]?.click(); }
+  });
   document.getElementById("close-search-modal").addEventListener("click", closeSearchModal);
   document.getElementById("search-modal").addEventListener("click", (e) => {
     if (e.target.id === "search-modal") closeSearchModal();
@@ -802,7 +996,7 @@
     }
   });
 
-  // ---- Shared: Review Composer Modal ----
+  // ---- Shared: Review Composer Modal (Clean, Mini Poster + Concise Rating Label) ----
   function openReviewModal(tmdbId, existingReview = null) {
     const user = S.getCurrentUser();
     if (!user) {
@@ -820,14 +1014,14 @@
       for (let i = 1; i <= 5; i++) {
         const fillType = val >= i ? "full" : val >= i - 0.5 ? "half" : "empty";
         const icon = fillType === "full"
-          ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="var(--rating-star)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`
+          ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--rating-star)"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`
           : fillType === "half"
-          ? `<svg width="28" height="28" viewBox="0 0 24 24"><defs><linearGradient id="pk-${i}"><stop offset="50%" stop-color="var(--rating-star)"/><stop offset="50%" stop-color="#2E2B24"/></linearGradient></defs><path fill="url(#pk-${i})" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`
-          : `<svg width="28" height="28" viewBox="0 0 24 24" fill="#2E2B24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`;
+          ? `<svg width="26" height="26" viewBox="0 0 24 24"><defs><linearGradient id="pk-${i}"><stop offset="50%" stop-color="var(--rating-star)"/><stop offset="50%" stop-color="#2E2B24"/></linearGradient></defs><path fill="url(#pk-${i})" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`
+          : `<svg width="26" height="26" viewBox="0 0 24 24" fill="#2E2B24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>`;
         out += `
           <span class="star-cell">
-            <button type="button" class="star-half-btn left" data-rate="${i - 0.5}" title="${i - 0.5} bintang"></button>
-            <button type="button" class="star-half-btn right" data-rate="${i}" title="${i} bintang"></button>
+            <button type="button" class="star-half-btn left" data-rate="${i - 0.5}" aria-label="${i - 0.5} bintang"></button>
+            <button type="button" class="star-half-btn right" data-rate="${i}" aria-label="${i} bintang"></button>
             ${icon}
           </span>
         `;
@@ -836,19 +1030,22 @@
     }
 
     openGenericModal(`
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;">
-        <div>
-          <div class="meta">${existingReview ? "Sunting Catatan" : "Log & Ulas Film"}</div>
-          <h2 style="font-size:26px;margin-top:4px;">${esc(movie.title)}</h2>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:20px;">
+        <div style="display:flex;gap:14px;align-items:center;min-width:0;">
+          <img src="${movie.posterUrl}" data-hydrate-poster="${movie.tmdbId}" alt="" style="width:46px;height:68px;object-fit:cover;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div class="meta">${existingReview ? "Sunting catatan" : "Catat & ulas film"}</div>
+            <h2 class="serif-display" style="font-size:28px;margin-top:3px;line-height:1.05;">${esc(movie.title)}</h2>
+          </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="rev-modal-close">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="rev-modal-close" aria-label="Tutup"><i data-lucide="x" class="icon-16"></i></button>
       </div>
       <form id="review-composer-form" style="display:grid;gap:16px;">
         <div>
-          <label class="label">Rating (klik sisi kiri/kanan bintang untuk setengah bintang)</label>
-          <div style="display:flex;align-items:center;gap:12px;">
+          <label class="label">Rating</label>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
             <div class="star-picker" id="rev-star-picker">${renderPickerStars(currentRating)}</div>
-            <span class="mono" id="rev-rating-label" style="font-size:18px;font-weight:700;color:var(--rating-star);">${currentRating.toFixed(1)} ★</span>
+            <span class="mono" id="rev-rating-label" style="font-size:14px;font-weight:600;color:var(--gold-bright);">${currentRating.toFixed(1)} · ${ratingMoodLabel(currentRating)}</span>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;">
@@ -857,25 +1054,26 @@
             <input id="rev-watched-date" type="date" class="field" value="${esc(existingReview ? existingReview.watchedDate : D.dateKeyOffset(0))}" required />
           </div>
           <label style="display:flex;align-items:center;gap:8px;padding-bottom:10px;cursor:pointer;font-size:14px;">
-            <input type="checkbox" id="rev-rewatch" ${existingReview?.isRewatch ? "checked" : ""} />
-            <span>Tonton Ulang</span>
+            <input type="checkbox" id="rev-rewatch" ${existingReview?.isRewatch ? "checked" : ""} style="accent-color:var(--gold);" />
+            <span>Tonton ulang</span>
           </label>
         </div>
         <div>
           <label class="label" for="rev-body">Ulasan Singkat (opsional)</label>
           <textarea id="rev-body" rows="4" class="field" placeholder="Apa yang paling membekas setelah lampu studio menyala?">${esc(existingReview ? existingReview.body : "")}</textarea>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
-          <input type="checkbox" id="rev-spoiler" ${existingReview?.containsSpoilers ? "checked" : ""} />
-          <span>Mengandung spoiler (akan diburamkan untuk pembaca lain)</span>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;color:var(--text-secondary);">
+          <input type="checkbox" id="rev-spoiler" ${existingReview?.containsSpoilers ? "checked" : ""} style="accent-color:var(--gold);" />
+          <span>Mengandung spoiler (diburkan untuk pembaca lain)</span>
         </label>
-        <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:6px;">
+        <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:8px;">
           <button type="button" class="btn btn-outline" id="rev-cancel-btn">Batal</button>
           <button type="submit" class="btn btn-primary">${existingReview ? "Simpan Perubahan" : "Simpan Catatan"}</button>
         </div>
       </form>
     `);
 
+    refreshIcons();
     const picker = document.getElementById("rev-star-picker");
     const label = document.getElementById("rev-rating-label");
     function bindPicker() {
@@ -883,7 +1081,7 @@
         b.addEventListener("click", () => {
           currentRating = Number(b.getAttribute("data-rate"));
           picker.innerHTML = renderPickerStars(currentRating);
-          label.textContent = `${currentRating.toFixed(1)} ★`;
+          label.textContent = `${currentRating.toFixed(1)} · ${ratingMoodLabel(currentRating)}`;
           bindPicker();
         });
       });
@@ -910,7 +1108,7 @@
     });
   }
 
-  // ---- Shared: Obsidian Gold-Foil E-Ticket Modal (+ Unduh Pass .PNG) ----
+  // ---- Shared: Clean Obsidian E-Ticket Modal (+ Live Poster Hydration + PNG Export) ----
   function openETicketModal(booking) {
     const movie = S.getMovie(booking.movieTmdbId, booking.movieSnapshot);
     const cinema = S.getCinema(booking.cinemaId);
@@ -920,21 +1118,20 @@
     openGenericModal(`
       <div id="ticket-print-area">
         <div class="eticket" id="eticket-capture-node">
-          <div class="eticket-foil-strip"></div>
           <div class="eticket-top">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
               <div style="display:inline-flex;align-items:center;gap:8px;">
-                <img src="/assets/logo-mark.svg" alt="" style="width:24px;height:14px;" />
-                <span class="wordmark" style="font-size:18px;">nontonweh<span class="wordmark-dot">.</span></span>
+                <img src="/assets/logo-mark.svg" alt="" style="width:22px;height:13px;" />
+                <span class="wordmark" style="font-size:17px;">nontonweh<span class="wordmark-dot">.</span></span>
               </div>
               <span class="eticket-status-pill">Screening Pass</span>
             </div>
             <div style="display:flex;gap:14px;align-items:center;">
-              <img src="${movie?.posterUrl || "/assets/poster-fallback.svg"}" alt="" style="width:58px;height:86px;object-fit:cover;border:1px solid var(--line-gold);flex-shrink:0;" />
+              <img id="eticket-poster-img" src="${movie?.posterUrl || "/assets/poster-fallback.svg"}" data-hydrate-poster="${booking.movieTmdbId}" crossorigin="anonymous" alt="" style="width:58px;height:86px;object-fit:cover;flex-shrink:0;" />
               <div>
                 <h3 class="serif-display" style="font-size:28px;line-height:1;">${esc(movie?.title || "Film")}</h3>
                 <div class="text-secondary" style="font-size:13px;margin-top:6px;">${esc(cinema?.name || "")}</div>
-                <div class="mono" style="font-size:12px;color:var(--gold-bright);margin-top:3px;">${esc(studio?.name || "")} · ${esc(CLASS_LABEL[studio?.studioClass] || "")}</div>
+                <div class="mono" style="font-size:12px;color:var(--gold-bright);margin-top:3px;">${esc(formatStudioLabel(studio))}</div>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);">
@@ -960,7 +1157,7 @@
               ${qrSvg}
             </div>
             <div class="eticket-code">${esc(booking.bookingCode)}</div>
-            <div class="text-secondary" style="font-size:12.5px;margin-top:6px;">Tunjukkan QR di gerbang studio · ${esc(booking.paymentMethod || "QRIS")} · <span class="mono">${formatRupiah(booking.totalAmountIdr)}</span></div>
+            <div class="text-secondary" style="font-size:12.5px;margin-top:6px;">Tunjukkan QR di gerbang studio · ${esc(booking.paymentMethod || "QRIS")} · <span class="mono nowrap">${formatRupiah(booking.totalAmountIdr)}</span></div>
           </div>
         </div>
       </div>
@@ -979,7 +1176,23 @@
       if (!node || !window.htmlToImage) return showToast("Fitur unduh PNG sedang memuat.");
       try {
         showToast("Menyiapkan Screening Pass PNG...");
-        const dataUrl = await window.htmlToImage.toPng(node, { pixelRatio: 2, cacheBust: true });
+        // Inline external poster to dataURL first so CORS never blanks the poster in PNG export
+        const posterImg = document.getElementById("eticket-poster-img");
+        if (posterImg && posterImg.src && posterImg.src.startsWith("http")) {
+          try {
+            const resp = await fetch(posterImg.src, { mode: "cors" });
+            if (resp.ok) {
+              const blob = await resp.blob();
+              const dataUri = await new Promise((resolve) => {
+                const fr = new FileReader();
+                fr.onloadend = () => resolve(fr.result);
+                fr.readAsDataURL(blob);
+              });
+              if (dataUri) posterImg.src = dataUri;
+            }
+          } catch {}
+        }
+        const dataUrl = await window.htmlToImage.toPng(node, { pixelRatio: 2, cacheBust: true, skipFonts: true });
         const link = document.createElement("a");
         link.download = `nontonweh-pass-${booking.bookingCode}.png`;
         link.href = dataUrl;
@@ -1124,7 +1337,7 @@
                   <div>
                     <button type="button" class="master-movie-item ${isActive ? "active" : ""} ${entry.hasUpcoming ? "" : "all-past"}" data-select-movie="${entry.tmdbId}">
                       <div class="poster-rim" style="width:52px;aspect-ratio:2/3;flex-shrink:0;overflow:hidden;">
-                        <img src="${m.posterUrl}" alt="" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
+                        <img src="${m.posterUrl}" data-hydrate-poster="${m.tmdbId}" alt="" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
                       </div>
                       <div style="min-width:0;flex:1;">
                         <div class="master-movie-title">${esc(m.title)}</div>
@@ -1150,7 +1363,7 @@
             <div class="detail-stage-sticky">
               ${activeEntry && activeMovie ? `
                 <div class="live-cinema-stage" id="live-cinema-stage">
-                  <div class="stage-backdrop-blur" style="background-image:url('${activeMovie.backdropUrl}')"></div>
+                  <div class="stage-backdrop-blur" data-hydrate-backdrop="${activeMovie.tmdbId}" style="background-image:url('${activeMovie.backdropUrl}')"></div>
                   <div class="stage-inner">
                     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;">
                       <div>
@@ -1175,16 +1388,18 @@
         <div class="${fixedTmdbId ? "" : "tickets-filter-bar"}">
           <div class="${fixedTmdbId ? "" : "container"}" style="display:grid;gap:12px;">
             <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;">
-              <div class="date-strip">
-                ${dates.map((dk) => {
-                  const { dayName, dayNumOnly, monthShort } = formatDayChip(dk);
-                  const active = dk === dateKey;
-                  return `<button type="button" class="date-col-btn ${active ? "active" : ""}" data-dk="${dk}">
-                    <div style="font-size:11.5px;">${esc(dayName)}</div>
-                    <div class="tabular" style="font-size:24px;font-weight:600;line-height:1.15;margin-top:2px;">${esc(dayNumOnly)} <span style="font-size:11.5px;font-weight:400;color:var(--text-secondary);">${esc(monthShort)}</span></div>
-                    ${active ? `<span class="date-flip-line" data-flip-id="date-line"></span>` : ""}
-                  </button>`;
-                }).join("")}
+              <div class="date-strip-wrap" style="flex:1;min-width:0;">
+                <div class="date-strip">
+                  ${dates.map((dk) => {
+                    const { dayName, dayNumOnly, monthShort } = formatDayChip(dk);
+                    const active = dk === dateKey;
+                    return `<button type="button" class="date-col-btn ${active ? "active" : ""}" data-dk="${dk}">
+                      <div style="font-size:11.5px;">${esc(dayName)}</div>
+                      <div class="tabular" style="font-size:24px;font-weight:600;line-height:1.15;margin-top:2px;">${esc(dayNumOnly)} <span style="font-size:11.5px;font-weight:400;color:var(--text-secondary);">${esc(monthShort)}</span></div>
+                      ${active ? `<span class="date-flip-line" data-flip-id="date-line"></span>` : ""}
+                    </button>`;
+                  }).join("")}
+                </div>
               </div>
               ${fixedTmdbId ? `
                 <select class="city-select" id="mx-city-select" aria-label="Filter kota">
@@ -1228,7 +1443,7 @@
         window.gsap.fromTo(stageEl, { opacity: 0.25, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" });
       }
       refreshIcons();
-
+      hydrateLivePosters(container);
       container.querySelectorAll("[data-dk]").forEach((b) => b.addEventListener("click", () => {
         if (GL && GL.foley) GL.foley.play("tick");
         dateKey = b.getAttribute("data-dk");
@@ -1841,7 +2056,21 @@
           ` : ""}
 
           <div class="prose-editorial" style="margin-top:32px;">
-            ${renderMarkdown(article.contentMd)}
+            ${(() => {
+              const rendered = renderMarkdown(article.contentMd);
+              const stillUrl = movie ? movie.backdropUrl : D.MOVIES[0].backdropUrl;
+              const midStill = `
+                <figure style="margin:2.2em 0;">
+                  <div class="still-frame" style="border:1px solid var(--line);">
+                    <img src="${stillUrl}" ${movie ? `data-hydrate-backdrop="${movie.tmdbId}"` : ""} alt="Cuplikan ${esc(movie ? movie.title : article.title)}" loading="lazy" />
+                  </div>
+                  <figcaption class="text-muted" style="font-size:12px;margin-top:8px;">Cuplikan layar · ${esc(movie ? movie.title : article.title)}${movie?.director ? ` (${esc(movie.director)})` : ""}</figcaption>
+                </figure>
+              `;
+              const h2Pos = rendered.indexOf("<h2>");
+              if (h2Pos > 40) return rendered.slice(0, h2Pos) + midStill + rendered.slice(h2Pos);
+              return rendered;
+            })()}
           </div>
 
           ${movie ? `
@@ -2760,11 +2989,9 @@
     root.innerHTML = `
       <div class="container page-top-pad" style="padding-bottom:18px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:16px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:20px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;">
             <h1 class="serif-display" style="font-size:clamp(42px,5vw,60px);">Jadwal &amp; <em>Tiket</em></h1>
-            <select class="city-select" id="tickets-head-city" aria-label="Pilih kota">
-              ${cities.map((c) => `<option value="${esc(c)}" ${c === state.selectedCity ? "selected" : ""}>${esc(c)}</option>`).join("")}
-            </select>
+            <span class="mono text-secondary" style="font-size:13px;">${esc(state.selectedCity)}</span>
           </div>
           <a href="/tickets/my-tickets" data-link class="section-link">Tiket saya${myActiveTickets ? ` (${myActiveTickets})` : ""} <i data-lucide="arrow-right" class="icon-14"></i></a>
         </div>
@@ -2774,12 +3001,6 @@
 
     const matrixRoot = document.getElementById("tickets-matrix-root");
     renderShowtimeMatrix(matrixRoot, { city: state.selectedCity });
-
-    document.getElementById("tickets-head-city").addEventListener("change", (e) => {
-      S.setSelectedCity(e.target.value);
-      renderChrome(getRoute());
-      renderShowtimeMatrix(matrixRoot, { city: e.target.value });
-    });
   }
 
   // =========================================================================
@@ -2799,6 +3020,11 @@
     const aisleSet = new Set(studio.layout.aisles);
 
     let selected = [];
+    let showSweetSpot = false;
+    const midRowStart = Math.floor(studio.layout.rows.length * 0.35);
+    const midRowEnd = Math.ceil(studio.layout.rows.length * 0.72);
+    const midColStart = Math.max(2, Math.floor(studio.layout.cols * 0.25));
+    const midColEnd = Math.min(studio.layout.cols - 1, Math.ceil(studio.layout.cols * 0.75));
 
     function paint() {
       const subtotal = selected.length * showtime.priceIdr;
@@ -2807,18 +3033,23 @@
 
       root.innerHTML = `
         <div class="theater-page">
-          <div class="container" style="padding-top:24px;">
-            <a href="/tickets" data-link class="meta-gold">← Ganti Jadwal</a>
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:10px;padding-bottom:18px;border-bottom:1px solid var(--border-hairline);">
+          <div class="container" style="padding-top:14px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+              <a href="/tickets" data-link class="meta-gold">← Ganti Jadwal</a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-sweet-spot" style="${showSweetSpot ? "border-color:var(--gold);color:var(--gold-bright);" : ""}">
+                <i data-lucide="sparkles" class="icon-14"></i>${showSweetSpot ? "Sweet Spot Aktif" : "Tampilkan Sweet Spot"}
+              </button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-top:12px;padding-bottom:16px;border-bottom:1px solid var(--line);">
               <div>
-                <h1 style="font-size:clamp(28px,3.8vw,38px);color:var(--text-primary);">${esc(movie?.title || "")}</h1>
+                <h1 class="serif-display" style="font-size:clamp(30px,4vw,44px);">${esc(movie?.title || "")}</h1>
                 <div class="text-secondary" style="font-size:14px;margin-top:4px;">
-                  ${esc(cinema.name)} • <span class="mono text-gold">${esc(studio.name)} (${esc(CLASS_LABEL[studio.studioClass])})</span>
+                  ${esc(cinema.name)} · <span class="mono text-gold">${esc(formatStudioLabel(studio))}</span>
                 </div>
               </div>
               <div class="mono" style="text-align:right;font-size:13px;color:var(--text-primary);">
-                <div>${formatDateID(showtime.dateKey, true)} • <strong style="color:var(--gold-bright);">${esc(showtime.timeStr)} WIB</strong></div>
-                <div class="text-secondary" style="margin-top:2px;">${formatRupiah(showtime.priceIdr)} / kursi</div>
+                <div>${formatDateID(showtime.dateKey, true)} · <strong style="color:var(--gold-bright);">${esc(showtime.timeStr)} WIB</strong></div>
+                <div class="text-secondary nowrap" style="margin-top:2px;">${formatRupiah(showtime.priceIdr)} / kursi</div>
               </div>
             </div>
 
@@ -2826,9 +3057,9 @@
               <svg viewBox="0 0 560 36" width="100%" height="36" aria-hidden="true">
                 <defs>
                   <linearGradient id="screenGold" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#C9A44C" stop-opacity="0.1"/>
-                    <stop offset="50%" stop-color="#E5C76B" stop-opacity="0.85"/>
-                    <stop offset="100%" stop-color="#C9A44C" stop-opacity="0.1"/>
+                    <stop offset="0%" stop-color="#CFA958" stop-opacity="0.1"/>
+                    <stop offset="50%" stop-color="#EAD190" stop-opacity="0.85"/>
+                    <stop offset="100%" stop-color="#CFA958" stop-opacity="0.1"/>
                   </linearGradient>
                 </defs>
                 <path d="M 24 28 Q 280 2 536 28" fill="none" stroke="url(#screenGold)" stroke-width="2.5" stroke-linecap="round"/>
@@ -2838,11 +3069,12 @@
 
             <div class="seat-scroll" id="seat-scroller" style="text-align:center;">
               <div class="seat-grid-wrap">
-                ${studio.layout.rows.map((row) => {
-                  let cells = `<span class="seat-row-label">${row}</span>`;
+                ${studio.layout.rows.map((row, rIdx) => {
+                  let cells = `<span class="seat-row-label sticky-left">${row}</span>`;
                   for (let c = 1; c <= studio.layout.cols; c++) {
                     if (aisleSet.has(c - 1)) cells += `<span class="seat-aisle"></span>`;
                     const label = `${row}${c}`;
+                    const isSweet = showSweetSpot && rIdx >= midRowStart && rIdx <= midRowEnd && c >= midColStart && c <= midColEnd;
                     if (disabledSet.has(label)) {
                       cells += `<span class="seat-gap"></span>`;
                     } else if (soldSet.has(label)) {
@@ -2851,7 +3083,7 @@
                       cells += `<button type="button" class="seat-btn locked" disabled title="${label} — Sedang dikunci">•</button>`;
                     } else {
                       const isSel = selected.includes(label);
-                      cells += `<button type="button" class="seat-btn ${isSel ? "selected" : ""}" data-seat="${label}" title="Kursi ${label}">${c}</button>`;
+                      cells += `<button type="button" class="seat-btn ${isSel ? "selected" : ""} ${isSweet ? "sweet-spot" : ""}" data-seat="${label}" title="Kursi ${label}">${c}</button>`;
                     }
                   }
                   cells += `<span class="seat-row-label">${row}</span>`;
@@ -2860,39 +3092,44 @@
               </div>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:22px;margin-top:22px;font-size:12px;color:var(--text-secondary);">
-              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:15px;height:15px;background:var(--seat-available);border:1px solid var(--border-subtle);display:inline-block;"></span> Tersedia</span>
-              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:15px;height:15px;background:var(--seat-selected);border:1px solid var(--gold-bright);display:inline-block;"></span> Pilihanmu</span>
-              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:15px;height:15px;background:var(--seat-locked);border:1px solid var(--gold-dim);display:inline-block;"></span> Dikunci User Lain</span>
-              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:15px;height:15px;background:var(--seat-sold);border:1px solid var(--border-subtle);display:inline-block;"></span> Terjual</span>
+            <div class="seat-legend-grid">
+              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:14px;height:14px;background:var(--seat-available);border:1px solid var(--line-strong);display:inline-block;flex-shrink:0;"></span> Tersedia</span>
+              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:14px;height:14px;background:var(--seat-selected);display:inline-block;flex-shrink:0;"></span> Pilihanmu</span>
+              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:14px;height:14px;background:var(--seat-locked);border:1px solid var(--gold-dim);display:inline-block;flex-shrink:0;"></span> Dikunci Lain</span>
+              <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:14px;height:14px;background:var(--seat-sold);border:1px solid var(--line);display:inline-block;flex-shrink:0;"></span> Terjual</span>
             </div>
           </div>
 
           <div class="seat-sticky-bar">
-            <div class="container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+            <div class="container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
               <div>
-                <div class="meta" style="font-size:10px;">Kursi terpilih (maks. 6)</div>
-                <div class="mono" style="font-size:15px;font-weight:700;margin-top:2px;color:var(--gold-bright);">
-                  ${selected.length ? esc(selected.join(", ")) : `<span style="color:var(--text-muted);font-weight:400;">Belum ada kursi dipilih</span>`}
+                <div class="text-muted" style="font-size:11px;">Kursi terpilih (maks. 6)</div>
+                <div class="mono" style="font-size:14.5px;font-weight:600;margin-top:2px;color:var(--gold-bright);">
+                  ${selected.length ? esc(selected.join(", ")) : `<span style="color:var(--text-muted);font-weight:400;">Belum ada kursi</span>`}
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:18px;">
+              <div style="display:flex;align-items:center;gap:16px;">
                 <div style="text-align:right;">
-                  <div class="meta" style="font-size:10px;">Total (+ biaya layanan)</div>
-                  <div class="mono" style="font-size:18px;font-weight:700;color:var(--text-primary);">${formatRupiah(total)}</div>
+                  <div class="text-muted" style="font-size:11px;">Total (+ layanan)</div>
+                  <div class="mono nowrap" style="font-size:17px;font-weight:600;color:var(--text-primary);">${formatRupiah(total)}</div>
                 </div>
-                <button type="button" class="btn btn-primary" id="btn-lock-seats" ${selected.length ? "" : "disabled"}>Kunci Kursi & Lanjut</button>
+                <button type="button" class="btn btn-primary" id="btn-lock-seats" ${selected.length ? "" : "disabled"}>Kunci Kursi</button>
               </div>
             </div>
           </div>
         </div>
       `;
 
+      refreshIcons();
       const scroller = document.getElementById("seat-scroller");
       if (scroller && !scroller.dataset.centered) {
         scroller.scrollLeft = Math.max(0, (scroller.scrollWidth - scroller.clientWidth) / 2);
         scroller.dataset.centered = "1";
       }
+      document.getElementById("btn-toggle-sweet-spot").addEventListener("click", () => {
+        showSweetSpot = !showSweetSpot;
+        paint();
+      });
 
       root.querySelectorAll("[data-seat]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2949,9 +3186,9 @@
           <h1 style="font-size:34px;margin-top:6px;">Selesaikan Pembayaran</h1>
 
           ${isPending ? `
-            <div style="margin-top:18px;padding:13px 18px;border-radius:var(--radius-control);background:var(--bg-elevated);border:1px solid var(--border-gold-strong);color:var(--text-primary);display:flex;justify-content:space-between;align-items:center;">
+            <div style="margin-top:18px;padding:13px 18px;background:var(--bg-elevated);border-left:2px solid var(--gold);color:var(--text-primary);display:flex;justify-content:space-between;align-items:center;gap:12px;">
               <span style="font-size:13.5px;">Kursi <strong style="color:var(--gold-bright);">${esc(booking.seats.join(", "))}</strong> dikunci untukmu</span>
-              <span class="mono" id="checkout-timer" style="font-size:16px;font-weight:700;color:var(--gold-bright);">--:--</span>
+              <span class="mono nowrap" id="checkout-timer" style="font-size:15px;font-weight:600;color:var(--gold-bright);">--:--</span>
             </div>
           ` : `
             <div class="empty-box" style="margin-top:18px;">
@@ -2960,48 +3197,48 @@
             </div>
           `}
 
-          <div class="card-brass" style="padding:22px;margin-top:20px;">
-            <div style="display:flex;gap:16px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border-hairline);">
-              <img src="${movie?.posterUrl || ""}" alt="" style="width:62px;height:92px;object-fit:cover;flex-shrink:0;border:1px solid var(--border-subtle);" />
-              <div>
+          <div class="card" style="padding:22px;margin-top:20px;border-color:var(--line);">
+            <div style="display:flex;gap:16px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);">
+              <img src="${movie?.posterUrl || "/assets/poster-fallback.svg"}" data-hydrate-poster="${booking.movieTmdbId}" alt="" style="width:62px;height:92px;object-fit:cover;flex-shrink:0;" />
+              <div style="min-width:0;">
                 <div class="mono text-gold" style="font-size:11.5px;letter-spacing:0.08em;">KODE: ${esc(booking.bookingCode)}</div>
-                <h2 style="font-size:26px;margin-top:2px;">${esc(movie?.title || "")}</h2>
-                <div class="text-secondary" style="font-size:13.5px;margin-top:4px;">${esc(cinema?.name || "")} • ${esc(studio?.name || "")} (${esc(CLASS_LABEL[studio?.studioClass] || "")})</div>
-                <div class="mono" style="font-size:12.5px;margin-top:5px;">${formatDateID(booking.dateKey, true)} • ${esc(booking.timeStr)} WIB • Kursi: <strong style="color:var(--gold-bright);">${esc(booking.seats.join(", "))}</strong></div>
+                <h2 class="serif-display" style="font-size:28px;margin-top:4px;line-height:1.05;">${esc(movie?.title || "")}</h2>
+                <div class="text-secondary" style="font-size:13.5px;margin-top:4px;">${esc(cinema?.name || "")} · ${esc(formatStudioLabel(studio))}</div>
+                <div class="mono" style="font-size:12.5px;margin-top:5px;">${formatDateID(booking.dateKey, true)} · ${esc(booking.timeStr)} WIB · Kursi: <strong style="color:var(--gold-bright);">${esc(booking.seats.join(", "))}</strong></div>
               </div>
             </div>
 
-            <div style="display:grid;gap:8px;padding-top:16px;font-size:14.5px;">
-              <div style="display:flex;justify-content:space-between;">
+            <div style="display:grid;gap:10px;padding-top:16px;font-size:14.5px;">
+              <div style="display:flex;justify-content:space-between;gap:12px;">
                 <span class="text-secondary">Tiket (${booking.seatCount} × ${formatRupiah(booking.pricePerSeat)})</span>
-                <span class="mono">${formatRupiah(booking.ticketSubtotal)}</span>
+                <span class="mono nowrap">${formatRupiah(booking.ticketSubtotal)}</span>
               </div>
-              <div style="display:flex;justify-content:space-between;">
-                <span class="text-secondary">Biaya layanan platform (${booking.seatCount} × Rp 4.000)</span>
-                <span class="mono">${formatRupiah(booking.serviceFeeIdr)}</span>
+              <div style="display:flex;justify-content:space-between;gap:12px;">
+                <span class="text-secondary">Biaya layanan platform (${booking.seatCount} × Rp\u00A04.000)</span>
+                <span class="mono nowrap">${formatRupiah(booking.serviceFeeIdr)}</span>
               </div>
-              <div style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border-hairline);font-weight:700;font-size:16px;">
+              <div style="display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line);font-weight:700;font-size:16px;">
                 <span>Total Pembayaran</span>
-                <span class="mono text-gold-bright">${formatRupiah(booking.totalAmountIdr)}</span>
+                <span class="mono nowrap text-gold-bright">${formatRupiah(booking.totalAmountIdr)}</span>
               </div>
             </div>
           </div>
 
           ${isPending ? `
-            <div class="card-brass" style="padding:22px;margin-top:18px;">
-              <div class="meta-gold" style="margin-bottom:12px;">Metode Pembayaran (Simulasi Instan)</div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">
+            <div class="card" style="padding:22px;margin-top:18px;border-color:var(--line);">
+              <div class="meta" style="margin-bottom:14px;">Metode Pembayaran (Simulasi Instan)</div>
+              <div class="pay-methods-grid">
                 ${[["QRIS", "QRIS Instan"], ["VA_BCA", "Virtual Account BCA"], ["GOPAY", "GoPay"], ["OVO", "OVO"]].map(([code, label]) => `
-                  <label class="card pay-method-option" style="padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;border-color:${code === selectedMethod ? "var(--border-gold-strong)" : "var(--border-subtle)"};background:${code === selectedMethod ? "var(--bg-elevated)" : "var(--bg-surface)"};">
-                    <input type="radio" name="pay_method" value="${code}" ${code === selectedMethod ? "checked" : ""} />
-                    <span style="font-size:13.5px;font-weight:600;">${label}</span>
+                  <label class="card pay-method-option" style="padding:13px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;border-color:${code === selectedMethod ? "var(--line-gold)" : "var(--line)"};background:${code === selectedMethod ? "var(--bg-elevated)" : "var(--bg-surface)"};">
+                    <input type="radio" name="pay_method" value="${code}" ${code === selectedMethod ? "checked" : ""} style="accent-color:var(--gold);" />
+                    <span style="font-size:14px;font-weight:500;">${label}</span>
                   </label>
                 `).join("")}
               </div>
 
               <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:22px;">
-                <button type="button" class="btn btn-danger-outline" id="btn-cancel-booking">Batalkan & Lepas Kursi</button>
-                <button type="button" class="btn btn-primary" id="btn-confirm-booking">Konfirmasi Pembayaran (Simulasi)</button>
+                <button type="button" class="btn btn-danger-outline" id="btn-cancel-booking">Batalkan &amp; Lepas Kursi</button>
+                <button type="button" class="btn btn-primary" id="btn-confirm-booking">Konfirmasi Pembayaran</button>
               </div>
             </div>
           ` : ""}
@@ -3085,19 +3322,19 @@
             const m = S.getMovie(b.movieTmdbId, b.movieSnapshot);
             const c = S.getCinema(b.cinemaId);
             const st = S.getStudio(b.studioId);
-            const statusColor = b.status === "CONFIRMED" ? "var(--gold-bright)" : b.status === "PENDING" ? "var(--gold-primary)" : "var(--text-muted)";
+            const statusColor = b.status === "CONFIRMED" ? "var(--gold-bright)" : b.status === "PENDING" ? "var(--gold)" : "var(--text-muted)";
             return `
-              <div class="card-brass" style="padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+              <div class="card" style="padding:18px 20px;border-color:var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
                 <div style="display:flex;gap:14px;align-items:center;">
-                  <img src="${m?.posterUrl || ""}" alt="" style="width:54px;height:80px;object-fit:cover;flex-shrink:0;border:1px solid var(--border-subtle);" />
+                  <img src="${m?.posterUrl || "/assets/poster-fallback.svg"}" data-hydrate-poster="${b.movieTmdbId}" alt="" style="width:54px;height:80px;object-fit:cover;flex-shrink:0;" />
                   <div>
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                      <span class="mono text-gold-bright" style="font-size:12px;font-weight:700;letter-spacing:0.06em;">${esc(b.bookingCode)}</span>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                      <span class="mono text-gold-bright" style="font-size:12px;font-weight:600;letter-spacing:0.06em;">${esc(b.bookingCode)}</span>
                       <span class="verdict-tag" style="color:${statusColor};">${esc(STATUS_LABEL[b.status] || b.status)}</span>
                     </div>
-                    <h3 class="display" style="font-size:24px;margin-top:4px;font-weight:500;">${esc(m?.title || `Film #${b.movieTmdbId}`)}</h3>
-                    <div class="text-secondary" style="font-size:13px;">${esc(c?.name || "")} • ${esc(st?.name || "")} • ${formatDateID(b.dateKey, true)} ${esc(b.timeStr)} WIB</div>
-                    <div class="mono" style="font-size:12px;margin-top:4px;">Kursi: <strong style="color:var(--gold-bright);">${esc(b.seats.join(", "))}</strong> • ${formatRupiah(b.totalAmountIdr)}</div>
+                    <h3 class="serif-display" style="font-size:26px;margin-top:4px;line-height:1.05;">${esc(m?.title || `Film #${b.movieTmdbId}`)}</h3>
+                    <div class="text-secondary" style="font-size:13px;margin-top:3px;">${esc(c?.name || "")} · ${esc(formatStudioLabel(st))} · ${formatDateID(b.dateKey, true)} ${esc(b.timeStr)} WIB</div>
+                    <div class="mono" style="font-size:12.5px;margin-top:4px;">Kursi: <strong style="color:var(--gold-bright);">${esc(b.seats.join(", "))}</strong> · <span class="nowrap">${formatRupiah(b.totalAmountIdr)}</span></div>
                   </div>
                 </div>
                 <div style="display:flex;gap:8px;">
@@ -3141,60 +3378,98 @@
       .sort((a, b) => new Date(b.watchedDate) - new Date(a.watchedDate));
     const watchlistIds = state.watchlists[profile.id] || [];
     const avg = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : "—";
+
+    // Accurate Genre favorit share (count / totalGenreTags * 100 — proportional, never all 100%)
+    const genreCounts = new Map();
+    let totalGenreTags = 0;
+    reviews.forEach((r) => {
+      const m = S.getMovie(r.tmdbId, r.movieSnapshot);
+      (m?.genres || []).forEach((g) => {
+        if (!g?.name) return;
+        genreCounts.set(g.name, (genreCounts.get(g.name) || 0) + 1);
+        totalGenreTags++;
+      });
+    });
+    const topGenres = Array.from(genreCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([name, count]) => ({
+        name,
+        count,
+        pct: totalGenreTags ? Math.round((count / totalGenreTags) * 100) : 0,
+      }));
+
     let tab = "diary";
 
     function paint() {
       root.innerHTML = `
-        <div class="container page-top-pad">
+        <div class="container page-top-pad" style="padding-bottom:84px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding-bottom:24px;border-bottom:1px solid var(--line);">
             <div style="display:flex;align-items:center;gap:18px;">
-              <div class="avatar-btn" style="width:64px;height:64px;font-size:26px;cursor:default;">${esc(profile.name.charAt(0).toUpperCase())}</div>
+              <div class="avatar-btn" style="width:60px;height:60px;font-size:24px;cursor:default;">${esc(profile.name.charAt(0).toUpperCase())}</div>
               <div>
-                <div class="meta">@${esc(profile.username)} • ${esc(profile.role)}</div>
-                <h1 style="font-size:34px;margin-top:4px;">${esc(profile.name)}</h1>
+                <div class="meta">@${esc(profile.username)} · ${esc(profile.role)}</div>
+                <h1 class="serif-display" style="font-size:clamp(34px,4vw,46px);margin-top:4px;">${esc(profile.name)}</h1>
                 ${profile.bio ? `<p class="text-secondary" style="font-size:14px;margin-top:4px;max-width:52ch;">${esc(profile.bio)}</p>` : ""}
               </div>
             </div>
-            <div style="display:flex;gap:24px;text-align:center;">
-              <div><div class="mono" style="font-size:22px;font-weight:700;">${reviews.length}</div><div class="meta">Film</div></div>
-              <div><div class="mono" style="font-size:22px;font-weight:700;">${avg}</div><div class="meta">Rata-rata ★</div></div>
-              <div><div class="mono" style="font-size:22px;font-weight:700;">${watchlistIds.length}</div><div class="meta">Watchlist</div></div>
+            <div style="display:flex;gap:28px;text-align:center;">
+              <div><div class="mono" style="font-size:22px;font-weight:600;">${reviews.length}</div><div class="text-muted" style="font-size:12px;">Film</div></div>
+              <div><div class="mono text-gold-bright" style="font-size:22px;font-weight:600;">${avg}</div><div class="text-muted" style="font-size:12px;">Rata-rata ★</div></div>
+              <div><div class="mono" style="font-size:22px;font-weight:600;">${watchlistIds.length}</div><div class="text-muted" style="font-size:12px;">Watchlist</div></div>
             </div>
           </div>
 
-          <div class="tabs-bar" style="margin-top:8px;">
+          ${topGenres.length ? `
+            <div style="padding-block:20px;border-bottom:1px solid var(--line);">
+              <div class="text-muted" style="font-size:12px;margin-bottom:12px;">Genre favorit (${totalGenreTags} tag dari ${reviews.length} film)</div>
+              <div style="display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+                ${topGenres.map((g) => `
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;">
+                      <span style="color:var(--text-primary);font-weight:500;">${esc(g.name)}</span>
+                      <span class="mono text-secondary">${g.pct}%</span>
+                    </div>
+                    <div class="genre-bar-track"><div class="genre-bar-fill" style="width:${g.pct}%"></div></div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="tabs-bar" style="margin-top:10px;">
             <button type="button" class="tab-btn ${tab === "diary" ? "active" : ""}" data-p-tab="diary">Diary (${reviews.length})</button>
             <button type="button" class="tab-btn ${tab === "watchlist" ? "active" : ""}" data-p-tab="watchlist">Watchlist (${watchlistIds.length})</button>
-            ${currentUser?.id === profile.id ? `<a href="/tickets/my-tickets" data-link class="tab-btn">Tiket Saya →</a>` : ""}
+            ${currentUser?.id === profile.id ? `<a href="/tickets/my-tickets" data-link class="tab-btn">Tiket saya →</a>` : ""}
           </div>
 
-          <div style="margin-top:24px;">
+          <div style="margin-top:20px;">
             ${tab === "diary" ? (reviews.length ? `
-              <div style="display:grid;gap:12px;">
+              <div>
                 ${reviews.map((r) => {
                   const m = S.getMovie(r.tmdbId, r.movieSnapshot);
                   return `
-                    <div class="card" style="padding:14px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
+                    <div style="padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
                       <div style="display:flex;gap:14px;align-items:center;flex:1;min-width:220px;">
-                        <div class="mono text-secondary" style="font-size:12px;width:86px;flex-shrink:0;">${formatDateID(r.watchedDate, true)}</div>
-                        <a href="/movies/${r.tmdbId}" data-link style="width:40px;flex-shrink:0;">
-                          <div class="poster-frame"><img src="${m?.posterUrl || ""}" alt="" /></div>
+                        <div class="mono text-muted" style="font-size:12px;width:82px;flex-shrink:0;">${formatDateID(r.watchedDate, true)}</div>
+                        <a href="/movies/${r.tmdbId}" data-link style="width:42px;flex-shrink:0;">
+                          <div class="poster-frame"><img src="${m?.posterUrl || "/assets/poster-fallback.svg"}" data-hydrate-poster="${r.tmdbId}" alt="" /></div>
                         </a>
                         <div>
                           <a href="/movies/${r.tmdbId}" data-link style="font-weight:600;font-size:15px;">${esc(m?.title || `Film #${r.tmdbId}`)}</a>
-                          ${r.body ? `<p class="text-secondary" style="font-size:13.5px;margin-top:2px;">${r.containsSpoilers ? "[Mengandung spoiler]" : esc(r.body)}</p>` : ""}
+                          ${r.body ? `<p class="text-secondary" style="font-size:13.5px;margin-top:3px;">${r.containsSpoilers ? "[Mengandung spoiler]" : esc(r.body)}</p>` : ""}
                         </div>
                       </div>
                       <div style="display:flex;align-items:center;gap:8px;">
                         ${renderStars(r.rating, 14)}
-                        <span class="mono" style="font-size:13px;font-weight:600;">${r.rating.toFixed(1)}</span>
+                        <span class="mono text-gold-bright" style="font-size:13px;font-weight:600;">${r.rating.toFixed(1)}</span>
                       </div>
                     </div>
                   `;
                 }).join("")}
               </div>
             ` : `<div class="empty-box">Belum ada film dicatat di diary.</div>`) : (watchlistIds.length ? `
-              <div class="floating-gallery">
+              <div class="lens-wall">
                 ${watchlistIds.map((id) => {
                   const m = S.getMovie(id);
                   if (!m) return `
@@ -3203,7 +3478,7 @@
                     </a>`;
                   return `
                     <a href="/movies/${m.tmdbId}" data-link class="poster-card">
-                      <div class="poster-frame"><img src="${m.posterUrl}" alt="${esc(m.title)}" /></div>
+                      <div class="poster-frame poster-rim"><img src="${m.posterUrl}" data-hydrate-poster="${m.tmdbId}" alt="${esc(m.title)}" /></div>
                       <div class="poster-title">${esc(m.title)}</div>
                       <div class="poster-meta">
                         <span class="mono" style="font-size:12px;">${(m.releaseDate || "").slice(0, 4)}</span>
@@ -3218,6 +3493,7 @@
         </div>
       `;
 
+      hydrateLivePosters(root);
       root.querySelectorAll("[data-p-tab]").forEach((b) => b.addEventListener("click", () => { tab = b.getAttribute("data-p-tab"); paint(); }));
     }
     paint();
@@ -3305,21 +3581,23 @@
     footer.style.display = isSeatPage ? "none" : "block";
     document.body.classList.toggle("has-seat-bar", isSeatPage);
 
-    if (p === "/") return renderHome(root);
-    if (p === "/editorial") return renderEditorialList(root, route);
-    if (p.startsWith("/editorial/")) return renderEditorialDetail(root, decodeURIComponent(p.slice("/editorial/".length)));
-    if (p.startsWith("/studio/articles")) return renderStudio(root, route);
-    if (p === "/movies") return renderMoviesCatalog(root, route);
-    if (p.startsWith("/movies/")) return renderMovieDetail(root, p.slice("/movies/".length), route);
-    if (p === "/tickets") return renderTicketsPage(root);
-    if (p === "/tickets/my-tickets") return renderMyTickets(root, route);
-    if (p.startsWith("/tickets/showtimes/")) return renderSeatMapPage(root, decodeURIComponent(p.slice("/tickets/showtimes/".length)));
-    if (p.startsWith("/tickets/checkout/")) return renderCheckoutPage(root, decodeURIComponent(p.slice("/tickets/checkout/".length)));
-    if (p.startsWith("/u/")) return renderProfile(root, decodeURIComponent(p.slice("/u/".length)));
-    if (p === "/auth/login") return renderAuth(root, false);
-    if (p === "/auth/register") return renderAuth(root, true);
-
-    root.innerHTML = `<div class="container page-top-pad"><div class="empty-box"><h1 class="serif-display" style="font-size:56px;">404</h1><p style="margin-top:8px;">Halaman tidak ditemukan.</p><a href="/" data-link class="btn btn-primary" style="margin-top:16px;">Ke Beranda</a></div></div>`;
+    if (p === "/") { renderHome(root); }
+    else if (p === "/editorial") { renderEditorialList(root, route); }
+    else if (p.startsWith("/editorial/")) { renderEditorialDetail(root, decodeURIComponent(p.slice("/editorial/".length))); }
+    else if (p.startsWith("/studio/articles")) { renderStudio(root, route); }
+    else if (p === "/movies") { renderMoviesCatalog(root, route); }
+    else if (p.startsWith("/movies/")) { renderMovieDetail(root, p.slice("/movies/".length), route); }
+    else if (p === "/tickets") { renderTicketsPage(root); }
+    else if (p === "/tickets/my-tickets") { renderMyTickets(root, route); }
+    else if (p.startsWith("/tickets/showtimes/")) { renderSeatMapPage(root, decodeURIComponent(p.slice("/tickets/showtimes/".length))); }
+    else if (p.startsWith("/tickets/checkout/")) { renderCheckoutPage(root, decodeURIComponent(p.slice("/tickets/checkout/".length))); }
+    else if (p.startsWith("/u/")) { renderProfile(root, decodeURIComponent(p.slice("/u/".length))); }
+    else if (p === "/auth/login") { renderAuth(root, false); }
+    else if (p === "/auth/register") { renderAuth(root, true); }
+    else {
+      root.innerHTML = `<div class="container page-top-pad"><div class="empty-box"><h1 class="serif-display" style="font-size:56px;">404</h1><p style="margin-top:8px;">Halaman tidak ditemukan.</p><a href="/" data-link class="btn btn-primary" style="margin-top:16px;">Ke Beranda</a></div></div>`;
+    }
+    hydrateLivePosters(root);
   }
 
   // ---- Boot: WebGL + Lenis + Opening Shutter + Render + Async TMDB Sync ----
